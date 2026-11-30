@@ -1,6 +1,6 @@
 # Advent of Kudos 🎄
 
-Calendario de adviento para el equipo. Cada día se abre una ventana con una persona del equipo y el resto le deja **kudos**. A medianoche su foto se convierte en una bola del árbol de Navidad; al pulsarla se leen todos sus kudos.
+Calendario de adviento para el equipo. Cada día laborable se abren ventanas con personas del equipo (2 por día por defecto) y el resto les deja **kudos**. A medianoche sus fotos se convierten en bolas del árbol de Navidad, y todos los kudos se revelan juntos el día de la revelación.
 
 - **Web:** `public/index.html` (HTML, CSS y JS sin dependencias).
 - **API:** `functions/api/[[path]].js` (Cloudflare Pages Functions).
@@ -8,10 +8,10 @@ Calendario de adviento para el equipo. Cada día se abre una ventana con una per
 
 ## Cómo funciona
 
-- El organizador entra con una contraseña (`ADMIN_PASSWORD`), añade al equipo (nombre, rol y foto), elige el primer día y la zona horaria.
-- Cada persona ocupa un día laborable, en el orden del panel. Los sábados y domingos no sale nadie.
+- El organizador entra con una contraseña (`ADMIN_PASSWORD`), añade al equipo (nombre, rol y foto), elige el primer día, cuántas personas salen por día, los días libres, el día de la revelación y la zona horaria.
+- Las personas salen en el orden del panel, varias por día (2 por defecto). Los sábados, domingos y días libres no sale nadie (por defecto, el 7 y el 8 de diciembre).
 - Solo se pueden enviar kudos a la persona del día. Cada navegador puede dejar uno por persona y editarlo o retirarlo hasta medianoche.
-- Los mensajes se mantienen ocultos hasta medianoche: el servidor solo los envía cuando su día ha terminado (el organizador los ve siempre).
+- Los mensajes se mantienen ocultos hasta el día de la revelación (por defecto, el 15 de diciembre): el servidor no los envía antes. Si se deja vacío, cada persona ve los suyos la noche después de su día. El organizador los ve siempre.
 - La página se actualiza sola cada 30 segundos.
 
 ## Puesta en marcha en Cloudflare

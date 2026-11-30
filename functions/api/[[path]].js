@@ -55,18 +55,28 @@ async function loadConfig(db) {
   const { results } = await db.prepare("SELECT k, v FROM settings").all();
   const raw = Object.fromEntries(results.map((r) => [r.k, r.v]));
   const tz = raw.tz && validTz(raw.tz) ? raw.tz : DEFAULT_TZ;
-  const start = isDate(raw.start) ? raw.start : `${todayIn(tz).slice(0, 4)}-12-01`;
-  return { start, tz };
+  const year = todayIn(tz).slice(0, 4);
+  const start = isDate(raw.start) ? raw.start : `${year}-12-01`;
+  const perDay = Math.min(5, Math.max(1, parseInt(raw.perDay, 10) || 2));
+  const daysOff = raw.daysOff != null ? parseDates(raw.daysOff) : [`${year}-12-07`, `${year}-12-08`];
+  // Empty string means each person's kudos open the night after their day; a date opens them all at once.
+  const revealDate = raw.revealDate != null ? (isDate(raw.revealDate) ? raw.revealDate : "") : `${year}-12-15`;
+  return { start, tz, perDay, daysOff, revealDate };
 }
+const parseDates = (v) => [...new Set(String(v).split(/[\s,;]+/).filter(isDate))].sort();
 
-// Same rule as the page: members in order, one weekday each from `start`. Nobody comes out on Saturdays or Sundays.
+// Same rule as the page: members in order, `perDay` people per weekday from `start`.
+// Nobody comes out on Saturdays, Sundays or the organizer's days off.
 function schedule(members, cfg) {
+  const off = new Set(cfg.daysOff);
   const d = new Date(cfg.start + "T00:00:00Z");
+  const skip = () => {
+    while (d.getUTCDay() === 0 || d.getUTCDay() === 6 || off.has(d.toISOString().slice(0, 10))) d.setUTCDate(d.getUTCDate() + 1);
+  };
   return members.map((m, i) => {
-    while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1);
-    const date = d.toISOString().slice(0, 10);
-    d.setUTCDate(d.getUTCDate() + 1);
-    return { ...m, day: i + 1, date };
+    if (i > 0 && i % cfg.perDay === 0) d.setUTCDate(d.getUTCDate() + 1);
+    skip();
+    return { ...m, day: i + 1, date: d.toISOString().slice(0, 10) };
   });
 }
 
@@ -122,7 +132,9 @@ async function getState(request, env) {
   const today = todayIn(cfg.tz);
   const members = schedule(rows, cfg);
   const admin = isAdmin(request, env);
-  const openIds = new Set(members.filter((m) => admin || m.date < today).map((m) => m.id));
+  const revealedAll = !!cfg.revealDate && today >= cfg.revealDate;
+  const isOpen = (m) => admin || (cfg.revealDate ? revealedAll && m.date < today : m.date < today);
+  const openIds = new Set(members.filter(isOpen).map((m) => m.id));
 
   const { results: kudos } = await db.prepare("SELECT member_id, author_key, author_name, text, at FROM kudos ORDER BY at").all();
   const counts = {};
@@ -160,10 +172,11 @@ async function getPhoto(env, id) {
   return new Response(bytes, { headers: { "content-type": type, "cache-control": "public, max-age=31536000, immutable" } });
 }
 
-async function todaysMember(db) {
+// The member, if their window is open today (several people can share a day).
+async function todaysMember(db, memberId) {
   const [cfg, rows] = await Promise.all([loadConfig(db), loadMembers(db)]);
   const today = todayIn(cfg.tz);
-  return schedule(rows, cfg).find((m) => m.date === today) || null;
+  return schedule(rows, cfg).find((m) => m.date === today && m.id === memberId) || null;
 }
 
 async function putKudo(request, env) {
@@ -174,8 +187,8 @@ async function putKudo(request, env) {
   const name = cleanText(body.name, MAX_NAME);
   if (!text) return fail("Write a message first.");
   if (!name) return fail("Tell us your name first.");
-  const current = await todaysMember(env.DB);
-  if (!current || current.id !== body.memberId) return fail("This window isn't open today.", 409);
+  const current = await todaysMember(env.DB, body.memberId);
+  if (!current) return fail("This window isn't open today.", 409);
   await env.DB.prepare(
     `INSERT INTO kudos (member_id, author_key, author_name, text, at) VALUES (?, ?, ?, ?, ?)
      ON CONFLICT (member_id, author_key) DO UPDATE SET author_name = excluded.author_name, text = excluded.text, at = excluded.at`,
@@ -187,8 +200,8 @@ async function deleteKudo(request, env) {
   const key = await authorKey(request, env);
   if (!key) return fail("Missing author token.", 401);
   const body = await readJson(request);
-  const current = await todaysMember(env.DB);
-  if (!current || current.id !== body.memberId) return fail("This window isn't open today.", 409);
+  const current = await todaysMember(env.DB, body.memberId);
+  if (!current) return fail("This window isn't open today.", 409);
   await env.DB.prepare("DELETE FROM kudos WHERE member_id = ? AND author_key = ?").bind(current.id, key).run();
   return json({ ok: true });
 }
@@ -251,8 +264,14 @@ async function admin(request, env, rest) {
     if (!isDate(body.start)) return fail("Pick a valid first day.");
     const tz = cleanText(body.tz, 64) || DEFAULT_TZ;
     if (!validTz(tz)) return fail("That time zone isn't recognized. Try something like Europe/Madrid.");
+    const perDay = parseInt(body.perDay, 10);
+    if (!(perDay >= 1 && perDay <= 5)) return fail("People per day must be between 1 and 5.");
+    const daysOff = parseDates(Array.isArray(body.daysOff) ? body.daysOff.join(",") : body.daysOff || "");
+    if (daysOff.length > 60) return fail("That's too many days off.");
+    const revealDate = body.revealDate ? String(body.revealDate) : "";
+    if (revealDate && !isDate(revealDate)) return fail("Pick a valid reveal date, or leave it empty.");
     const put = (k, v) => db.prepare("INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind(k, v);
-    await db.batch([put("start", body.start), put("tz", tz)]);
+    await db.batch([put("start", body.start), put("tz", tz), put("perDay", String(perDay)), put("daysOff", daysOff.join(",")), put("revealDate", revealDate)]);
     return json({ ok: true });
   }
 

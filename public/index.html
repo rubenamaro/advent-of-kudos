@@ -469,7 +469,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
   <header class="masthead">
     <p class="eyebrow season" id="seasonLine">The team advent calendar</p>
     <h1 class="wordmark">Advent <span class="of">of</span> Kudos</h1>
-    <p class="status">One window opens each day with someone from the team. Leave them your kudos before the day is over: at midnight their photo turns into a bauble and is hung on the tree.</p>
+    <p class="status">Each weekday, new windows open with teammates. Leave them your kudos before the day is over: at midnight their photos turn into baubles on the tree, and every kudo is unwrapped together on reveal day.</p>
   </header>
 
   <main class="main">
@@ -622,9 +622,12 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
           <h3>Dates</h3>
           <form class="stack" id="cfgForm">
             <label class="field"><span>First day</span><input type="date" id="cfgStart"></label>
+            <label class="field"><span>People per day</span><input type="number" id="cfgPerDay" min="1" max="5" step="1" inputmode="numeric"></label>
+            <label class="field"><span>Days off (no windows open), as YYYY-MM-DD separated by commas</span><input type="text" id="cfgDaysOff" placeholder="2026-12-07, 2026-12-08" autocomplete="off"></label>
+            <label class="field"><span>Reveal all kudos on (leave empty to reveal each person's the night after their day)</span><input type="date" id="cfgReveal"></label>
             <label class="field"><span>Time zone (when each day starts and ends)</span><input type="text" id="cfgTz" placeholder="Europe/Madrid" list="tzList" autocomplete="off"></label>
             <datalist id="tzList"><option value="Europe/Madrid"></option><option value="Europe/London"></option><option value="Europe/Lisbon"></option><option value="Europe/Berlin"></option><option value="America/New_York"></option><option value="America/Chicago"></option><option value="America/Los_Angeles"></option><option value="America/Mexico_City"></option><option value="America/Bogota"></option><option value="America/Argentina/Buenos_Aires"></option><option value="Asia/Tokyo"></option><option value="UTC"></option></datalist>
-            <div class="form-row"><span class="hint">Each person gets one weekday, starting on this date. Nobody comes out on Saturdays or Sundays.</span><button class="btn quiet" type="submit">Save dates</button></div>
+            <div class="form-row"><span class="hint" id="cfgHint">People come out in the order above, starting on this date. Nobody comes out on Saturdays, Sundays or days off.</span><button class="btn quiet" type="submit">Save dates</button></div>
           </form>
 
           <h3>Try another date</h3>
@@ -874,17 +877,23 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
   const pad = (n) => String(n).padStart(2, "0");
   const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+  const isDayOff = (str) => { const dow = parse(str).getDay(); return dow === 0 || dow === 6 || ((S.config && S.config.daysOff) || []).includes(str); };
   function placeholderDates(n) {
     const cfg = S.config || { start: `${new Date().getFullYear()}-12-01` };
+    const perDay = cfg.perDay || 1;
     const out = [];
     const d = parse(cfg.start);
-    while (out.length < n) {
-      while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+    for (let i = 0; i < n; i++) {
+      if (i > 0 && i % perDay === 0) d.setDate(d.getDate() + 1);
+      while (isDayOff(iso(d))) d.setDate(d.getDate() + 1);
       out.push(iso(d));
-      d.setDate(d.getDate() + 1);
     }
     return out;
   }
+  const revealDate = () => (S.config && S.config.revealDate) || "";
+  const revealHint = () => revealDate()
+    ? `Every kudo is unwrapped on ${long(revealDate())}, when we meet in person.`
+    : "Messages are revealed at midnight, when their photo turns into a bauble on the tree.";
 
   // The server assigns each person a day; here we only work out past / today / future for display.
   function schedule() {
@@ -979,21 +988,24 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     $("treeCaption").textContent = !sched.length
       ? "Baubles appear here as each day ends."
       : hung.length
-        ? (all ? "The tree is complete. Tap any bauble to read its kudos." : "Tap a bauble to read that person's kudos.")
+        ? (revealDate() && today() < revealDate()
+          ? `Tap a bauble to see who's on the tree. Kudos are unwrapped on ${long(revealDate())}.`
+          : all ? "The tree is complete. Tap any bauble to read its kudos." : "Tap a bauble to read that person's kudos.")
         : "The first bauble is hung when the first day ends.";
   }
 
   function renderToday(sched) {
     const box = $("today");
     // Keep the form intact while someone types in it.
-    const current = sched.find((m) => m.state === "today");
+    const currents = sched.filter((m) => m.state === "today");
+    const key = currents.map((m) => m.id).join(",");
     const active = document.activeElement;
-    if (current && box.dataset.member === current.id && active && box.contains(active) && (active.tagName === "TEXTAREA" || active.tagName === "INPUT")) {
-      updateTodayMeta(current);
+    if (currents.length && box.dataset.member === key && active && box.contains(active) && (active.tagName === "TEXTAREA" || active.tagName === "INPUT")) {
+      updateTodayMeta(currents);
       return;
     }
     box.replaceChildren();
-    box.dataset.member = current ? current.id : "";
+    box.dataset.member = key;
 
     if (!S.loaded) { box.append(h("p", { class: "eyebrow", text: "Today" }), h("p", { class: "hint", text: "Loading the calendar…" })); return; }
     if (S.error && !S.today) {
@@ -1016,7 +1028,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
       return;
     }
 
-    if (current) { renderHonoree(box, current); return; }
+    if (currents.length) { renderHonorees(box, currents); return; }
 
     const next = sched.find((m) => m.state === "future");
     if (next && sched[0].state === "future") {
@@ -1033,8 +1045,15 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     const dow = parse(today()).getDay();
     if (next && (dow === 0 || dow === 6)) {
       box.append(
-        h("h2", { text: "It's the weekend: no window today" }),
-        h("p", { class: "hint", text: `The calendar rests on Saturdays and Sundays. The next window opens on ${long(next.date)}.` }),
+        h("h2", { text: "It's the weekend: no windows today" }),
+        h("p", { class: "hint", text: `The calendar rests on Saturdays and Sundays. The next windows open on ${long(next.date)}.` }),
+      );
+      return;
+    }
+    if (next && isDayOff(today())) {
+      box.append(
+        h("h2", { text: "Day off: no windows today" }),
+        h("p", { class: "hint", text: `Enjoy the break. The next windows open on ${long(next.date)}.` }),
       );
       return;
     }
@@ -1045,9 +1064,20 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
       );
       return;
     }
+    if (revealDate() && today() < revealDate()) {
+      const left = daysBetween(today(), revealDate());
+      box.append(
+        h("div", { class: "countdown" },
+          h("div", { class: "big-number", text: String(left) }),
+          h("div", { class: "honoree-text" },
+            h("h2", { text: left === 1 ? "sleep until reveal day" : "sleeps until reveal day" }),
+            h("p", { class: "hint", text: `The tree is complete: all ${sched.length} teammates have their bauble. Every kudo is unwrapped on ${long(revealDate())}, when we meet in person.` }))),
+      );
+      return;
+    }
     box.append(
-      h("h2", { text: "The tree is complete" }),
-      h("p", { class: "hint", text: `All ${sched.length} teammates have their bauble. Tap any of them to read their kudos again. Merry Christmas!` }),
+      h("h2", { text: revealDate() && today() === revealDate() ? "It's reveal day!" : "The tree is complete" }),
+      h("p", { class: "hint", text: `All ${sched.length} teammates have their bauble and every kudo is unwrapped. Tap any bauble to read them. Merry Christmas!` }),
     );
   }
 
@@ -1055,56 +1085,61 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     return store.get("aok-name") || (S.identity.email ? S.identity.email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "");
   }
 
-  function renderHonoree(box, m) {
-    box.append(
-      h("div", { class: "honoree" },
-        h("div", { class: "portrait-wrap" }, h("div", { class: "portrait" }, face(m))),
-        h("div", { class: "honoree-text" },
-          h("span", { class: "eyebrow", text: `Window ${m.day} · today is the day of` }),
-          h("h2", { class: "honoree-name", text: m.name }),
-          m.role ? h("span", { class: "honoree-role", text: m.role }) : null,
-          h("span", { class: "count-chip", id: "kudoCount" }))),
-    );
-
-    const mine = S.mine[m.id] || null;
+  function renderHonorees(box, people) {
     const isRealDay = !S.preview || S.preview === realToday();
-
+    const syncs = [];
+    let nameInput = null;
     if (!isRealDay) {
       box.append(h("p", { class: "note", text: "You're previewing another date. Kudos can only be sent on the real day." }));
     } else {
-      const nameInput = h("input", { type: "text", id: "kudoName", maxlength: "60", autocomplete: "name", placeholder: "Your name", required: true });
-      nameInput.value = (mine && mine.name) || savedName();
-      const ta = h("textarea", { id: "kudoText", maxlength: String(MAX_LEN), placeholder: `What would you like to thank ${firstName(m.name)} for? Something specific they did, how they helped you, what they bring to the team…` });
+      const anyMine = people.map((m) => S.mine[m.id]).find(Boolean);
+      nameInput = h("input", { type: "text", id: "kudoName", maxlength: "60", autocomplete: "name", placeholder: "Your name", required: true });
+      nameInput.value = (anyMine && anyMine.name) || savedName();
+      nameInput.addEventListener("input", () => syncs.forEach((f) => f()));
+      box.append(h("div", { class: "kudos-form" }, h("label", { for: "kudoName", text: "From" }), nameInput));
+    }
+    people.forEach((m, idx) => {
+      box.append(
+        h("div", { class: "honoree" },
+          h("div", { class: "portrait-wrap" }, h("div", { class: "portrait" }, face(m))),
+          h("div", { class: "honoree-text" },
+            h("span", { class: "eyebrow", text: `Window ${m.day} · today is the day of` }),
+            h("h2", { class: "honoree-name", text: m.name }),
+            m.role ? h("span", { class: "honoree-role", text: m.role }) : null,
+            h("span", { class: "count-chip", id: `kudoCount-${idx}` }))),
+      );
+      if (!isRealDay) return;
+      const mine = S.mine[m.id] || null;
+      const ta = h("textarea", { id: `kudoText-${idx}`, maxlength: String(MAX_LEN), placeholder: `What would you like to thank ${firstName(m.name)} for? Something specific they did, how they helped you, what they bring to the team…` });
       ta.value = mine ? mine.text : "";
-      const chars = h("span", { class: "chars", id: "kudoChars" });
-      const btn = h("button", { class: "btn", type: "submit", id: "kudoBtn" });
-      const del = mine ? h("button", { class: "btn quiet small", type: "button", id: "kudoDel", text: "Take back my kudos", onclick: () => removeKudo(m) }) : null;
+      const chars = h("span", { class: "chars" });
+      const btn = h("button", { class: "btn", type: "submit" });
+      const del = mine ? h("button", { class: "btn quiet small", type: "button", text: "Take back my kudos", onclick: () => removeKudo(m) }) : null;
       const sync = () => {
         chars.textContent = `${ta.value.length}/${MAX_LEN}`;
         const v = ta.value.trim(), n = nameInput.value.trim();
         btn.disabled = S.sending || !v || !n || (mine && v === mine.text.trim() && n === mine.name);
       };
-      btn.textContent = mine ? "Update my kudos" : "Send kudos";
+      syncs.push(sync);
+      btn.textContent = mine ? `Update my kudos for ${firstName(m.name)}` : `Send kudos to ${firstName(m.name)}`;
       ta.addEventListener("input", sync);
-      nameInput.addEventListener("input", sync);
-      const form = h("form", { class: "kudos-form", onsubmit: (e) => { e.preventDefault(); sendKudo(m, nameInput.value, ta.value, btn); } },
-        h("label", { for: "kudoName", text: "From" }),
-        nameInput,
-        h("label", { for: "kudoText", text: mine ? "Your kudos (you can edit them until midnight)" : "Your kudos" }),
+      box.append(h("form", { class: "kudos-form", onsubmit: (e) => { e.preventDefault(); sendKudo(m, nameInput.value, ta.value, btn); } },
+        h("label", { for: `kudoText-${idx}`, text: mine ? `Your kudos for ${firstName(m.name)} (you can edit them until midnight)` : `Your kudos for ${firstName(m.name)}` }),
         ta,
-        h("div", { class: "form-row" }, chars, h("span", { class: "form-row", style: "gap:8px" }, del, btn)));
-      box.append(form);
+        h("div", { class: "form-row" }, chars, h("span", { class: "form-row", style: "gap:8px" }, del, btn))));
       sync();
-    }
-    box.append(h("p", { class: "hint", text: "Messages are revealed at midnight, when their photo turns into a bauble on the tree." }));
-    updateTodayMeta(m);
+    });
+    box.append(h("p", { class: "hint", text: revealHint() }));
+    updateTodayMeta(people);
   }
 
-  function updateTodayMeta(m) {
-    const chip = $("kudoCount");
-    if (!chip) return;
-    const n = countFor(m.id);
-    chip.textContent = n ? `${n} ${n === 1 ? "kudo" : "kudos"} wrapped and waiting` : "No kudos yet: be the first";
+  function updateTodayMeta(people) {
+    people.forEach((m, idx) => {
+      const chip = $(`kudoCount-${idx}`);
+      if (!chip) return;
+      const n = countFor(m.id);
+      chip.textContent = n ? `${n} ${n === 1 ? "kudo" : "kudos"} wrapped and waiting` : "No kudos yet: be the first";
+    });
   }
 
   function renderDoors(sched) {
@@ -1158,7 +1193,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     const body = $("dlgBody");
     const list = S.revealed[id];
     if (!list) {
-      body.replaceChildren(h("p", { class: "note", text: `${m.name}'s kudos are still wrapped. They're revealed at midnight on their day.` }));
+      body.replaceChildren(h("p", { class: "note", text: revealDate() ? `${m.name}'s kudos are still wrapped. They're unwrapped on ${long(revealDate())}.` : `${m.name}'s kudos are still wrapped. They're revealed at midnight on their day.` }));
       return;
     }
     if (!list.length) {
@@ -1251,6 +1286,15 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     const cfg = S.config || {};
     if (document.activeElement !== $("cfgStart")) $("cfgStart").value = cfg.start || "";
     if (document.activeElement !== $("cfgTz")) $("cfgTz").value = cfg.tz || "";
+    if (document.activeElement !== $("cfgPerDay")) $("cfgPerDay").value = cfg.perDay || 1;
+    if (document.activeElement !== $("cfgDaysOff")) $("cfgDaysOff").value = (cfg.daysOff || []).join(", ");
+    if (document.activeElement !== $("cfgReveal")) $("cfgReveal").value = cfg.revealDate || "";
+    const last = sched.length ? sched[sched.length - 1].date : null;
+    $("cfgHint").textContent = last && cfg.revealDate && last >= cfg.revealDate
+      ? `Heads up: the last window opens on ${long(last)}, which isn't before reveal day (${long(cfg.revealDate)}). Add more people per day or start earlier.`
+      : last
+        ? `People come out in the order above. The last window opens on ${long(last)}. Nobody comes out on Saturdays, Sundays or days off.`
+        : "People come out in the order above, starting on this date. Nobody comes out on Saturdays, Sundays or days off.";
     $("previewDate").value = S.preview || "";
     const ul = $("roster");
     ul.replaceChildren();
@@ -1336,7 +1380,10 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     const start = $("cfgStart").value;
     if (!start) { toast("Pick the first day."); return; }
     try {
-      await api("admin/config", { method: "PUT", admin: true, body: { start, tz: $("cfgTz").value.trim() } });
+      await api("admin/config", { method: "PUT", admin: true, body: {
+        start, tz: $("cfgTz").value.trim(), perDay: Number($("cfgPerDay").value) || 1,
+        daysOff: $("cfgDaysOff").value, revealDate: $("cfgReveal").value,
+      } });
       toast("Dates saved");
       await refresh();
     } catch (err) { toast(err.message || "Couldn't save the dates."); }
