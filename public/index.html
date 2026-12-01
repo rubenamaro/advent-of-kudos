@@ -236,6 +236,13 @@ button, input, textarea { font: inherit; color: inherit; }
 .honoree-text { min-width: 0; display: grid; gap: 6px; }
 .honoree-name { font-family: var(--f-display); font-size: clamp(32px, 4.4vw, 46px); line-height: 1.02; color: var(--ink); text-shadow: 0 0 24px rgba(244, 196, 82, .25); }
 .honoree-role { color: var(--muted); }
+.emoji-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.emoji-toggle { border: 1px solid var(--glass-line); background: var(--glass-strong); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; font-weight: 700; }
+.emoji-toggle[aria-expanded="true"] { border-color: var(--gold); }
+.emoji-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; padding: 8px; border-radius: 14px; background: rgba(3, 8, 22, .55); border: 1px solid var(--glass-line); }
+.emoji-palette button { border: 0; background: transparent; border-radius: 10px; font-size: 22px; line-height: 1; padding: 7px 0; cursor: pointer; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.emoji-palette button:hover, .emoji-palette button:focus-visible { background: var(--glass-strong); }
+.today-title { font-family: var(--f-display); font-size: 28px; line-height: 1.1; }
 .count-chip {
   display: inline-flex; align-items: center; gap: 8px; width: fit-content;
   font-family: var(--f-mono); font-size: 12px; font-variant-numeric: tabular-nums;
@@ -255,7 +262,7 @@ textarea, input[type="text"], input[type="date"], input[type="password"] {
   padding: 13px 15px;
 }
 textarea::placeholder, input::placeholder { color: rgba(185, 196, 220, .65); }
-textarea { min-height: 120px; resize: vertical; }
+textarea { min-height: 120px; resize: vertical; font-family: var(--f-body), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 textarea:focus, input:focus { border-color: rgba(244, 196, 82, .6); outline: none; box-shadow: 0 0 0 3px rgba(244, 196, 82, .18); }
 .form-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; }
 .hint { color: var(--muted); font-size: 14px; }
@@ -567,7 +574,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
         </svg>
         <div id="ornaments"></div>
       </div>
-      <p class="tree-caption" id="treeCaption">Tap a bauble to read that person's kudos.</p>
+      <p class="tree-caption" id="treeCaption">Tap a bauble to read its kudos.</p>
     </section>
 
     <div class="side">
@@ -893,7 +900,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
   const revealDate = () => (S.config && S.config.revealDate) || "";
   const revealHint = () => revealDate()
     ? `Every kudo is unwrapped on ${long(revealDate())}, when we meet in person.`
-    : "Messages are revealed at midnight, when their photo turns into a bauble on the tree.";
+    : "Messages are revealed at midnight, when today's photos turn into baubles on the tree.";
 
   // The server assigns each person a day; here we only work out past / today / future for display.
   function schedule() {
@@ -990,8 +997,8 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
       : hung.length
         ? (revealDate() && today() < revealDate()
           ? `Tap a bauble to see who's on the tree. Kudos are unwrapped on ${long(revealDate())}.`
-          : all ? "The tree is complete. Tap any bauble to read its kudos." : "Tap a bauble to read that person's kudos.")
-        : "The first bauble is hung when the first day ends.";
+          : all ? "The tree is complete. Tap any bauble to read its kudos." : "Tap a bauble to read its kudos.")
+        : "The first baubles are hung when the first day ends.";
   }
 
   function renderToday(sched) {
@@ -1059,8 +1066,8 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     }
     if (next) {
       box.append(
-        h("h2", { text: "No window opens today" }),
-        h("p", { class: "hint", text: `The next one opens on ${long(next.date)}. In the meantime, have a look around the tree.` }),
+        h("h2", { text: "No windows open today" }),
+        h("p", { class: "hint", text: `The next windows open on ${long(next.date)}. In the meantime, have a look around the tree.` }),
       );
       return;
     }
@@ -1081,6 +1088,57 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     );
   }
 
+  // Drafts survive re-renders (sending one kudo, the 30-second refresh) and reloads.
+  const drafts = {};
+  const draftOf = (id) => drafts[id] ?? store.get("aok-draft-" + id);
+  function setDraft(id, value) { drafts[id] = value; store.set("aok-draft-" + id, value || null); }
+  function clearDraft(id) { delete drafts[id]; store.set("aok-draft-" + id, null); }
+
+  const EMOJI = ["😂", "😍", "🥰", "🤗", "🙌", "👏", "🙏", "💪", "🔥", "✨", "⭐", "🌟", "🏆", "🥇", "💯", "🚀", "💡", "🎯", "❤️", "💚", "🎉", "🥳", "🍾", "☕", "🎄", "🎅", "🎁", "❄️", "⛄", "🦌", "🔔", "🍪"];
+  // Slack-style codes, so ":joy:" turns into 😂 as you type.
+  const SHORTCODES = {
+    joy: "😂", laughing: "😆", smile: "😄", grin: "😁", wink: "😉", blush: "😊", heart_eyes: "😍", smiling_face_with_3_hearts: "🥰",
+    hugs: "🤗", hugging_face: "🤗", star_struck: "🤩", sunglasses: "😎", partying_face: "🥳", sweat_smile: "😅", rofl: "🤣", cry: "😢", sob: "😭",
+    thinking: "🤔", raised_hands: "🙌", clap: "👏", pray: "🙏", muscle: "💪", "+1": "👍", thumbsup: "👍", ok_hand: "👌", wave: "👋", handshake: "🤝",
+    heart: "❤️", green_heart: "💚", blue_heart: "💙", purple_heart: "💜", yellow_heart: "💛", sparkling_heart: "💖", fire: "🔥", sparkles: "✨",
+    star: "⭐", star2: "🌟", trophy: "🏆", medal: "🏅", first_place_medal: "🥇", 100: "💯", rocket: "🚀", bulb: "💡", dart: "🎯", tada: "🎉",
+    confetti_ball: "🎊", champagne: "🍾", clinking_glasses: "🥂", coffee: "☕", christmas_tree: "🎄", santa: "🎅", gift: "🎁", snowflake: "❄️",
+    snowman: "⛄", deer: "🦌", bell: "🔔", cookie: "🍪", unicorn: "🦄", goat: "🐐", brain: "🧠", eyes: "👀", zap: "⚡", rainbow: "🌈", sun: "☀️",
+  };
+  function expandShortcodes(ta) {
+    const before = ta.value;
+    const caret = ta.selectionStart;
+    const re = /:([a-z0-9_+]+):/g;
+    if (!re.test(before)) return false;
+    let shift = 0;
+    const after = before.replace(/:([a-z0-9_+]+):/g, (all, code, offset) => {
+      const e = SHORTCODES[code];
+      if (!e) return all;
+      if (offset + all.length <= caret) shift += all.length - e.length;
+      return e;
+    });
+    if (after === before) return false;
+    ta.value = after;
+    ta.setSelectionRange(caret - shift, caret - shift);
+    return true;
+  }
+  function insertAtCaret(ta, text) {
+    if (ta.value.length + text.length > MAX_LEN) { toast(`Kudos can be up to ${MAX_LEN} characters.`); return; }
+    const start = ta.selectionStart ?? ta.value.length, end = ta.selectionEnd ?? ta.value.length;
+    ta.setRangeText(text, start, end, "end");
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    ta.focus();
+  }
+  function emojiTools(ta) {
+    const palette = h("div", { class: "emoji-palette", hidden: true, role: "group", "aria-label": "Emoji" },
+      EMOJI.map((e) => h("button", { type: "button", text: e, "aria-label": `Add ${e}`, onmousedown: (ev) => ev.preventDefault(), onclick: () => insertAtCaret(ta, e) })));
+    const toggle = h("button", { class: "emoji-toggle", type: "button", "aria-expanded": "false", text: "😊 Add emoji", onclick: () => {
+      palette.hidden = !palette.hidden;
+      toggle.setAttribute("aria-expanded", String(!palette.hidden));
+    } });
+    return [h("div", { class: "emoji-row" }, toggle, h("span", { class: "hint", text: "Slack codes like :joy: work too." })), palette];
+  }
+
   function savedName() {
     return store.get("aok-name") || (S.identity.email ? S.identity.email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "");
   }
@@ -1095,15 +1153,18 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
       const anyMine = people.map((m) => S.mine[m.id]).find(Boolean);
       nameInput = h("input", { type: "text", id: "kudoName", maxlength: "60", autocomplete: "name", placeholder: "Your name", required: true });
       nameInput.value = (anyMine && anyMine.name) || savedName();
-      nameInput.addEventListener("input", () => syncs.forEach((f) => f()));
-      box.append(h("div", { class: "kudos-form" }, h("label", { for: "kudoName", text: "From" }), nameInput));
+      nameInput.addEventListener("input", () => { store.set("aok-name", nameInput.value.trim() || null); syncs.forEach((f) => f()); });
     }
+    const n = people.length;
+    box.append(h("h2", { class: "today-title", text: n === 1 ? "Today's star" : `Today's ${["", "", "two", "three", "four", "five"][n] || n} stars` }),
+      h("p", { class: "hint", text: n === 1 ? "Leave them your kudos before midnight." : "Leave kudos for each of them before midnight. You can write to one or to all of them." }));
+    if (nameInput) box.append(h("div", { class: "kudos-form" }, h("label", { for: "kudoName", text: "From" }), nameInput));
     people.forEach((m, idx) => {
       box.append(
         h("div", { class: "honoree" },
           h("div", { class: "portrait-wrap" }, h("div", { class: "portrait" }, face(m))),
           h("div", { class: "honoree-text" },
-            h("span", { class: "eyebrow", text: `Window ${m.day} · today is the day of` }),
+            h("span", { class: "eyebrow", text: `Window ${m.day}` }),
             h("h2", { class: "honoree-name", text: m.name }),
             m.role ? h("span", { class: "honoree-role", text: m.role }) : null,
             h("span", { class: "count-chip", id: `kudoCount-${idx}` }))),
@@ -1111,7 +1172,8 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
       if (!isRealDay) return;
       const mine = S.mine[m.id] || null;
       const ta = h("textarea", { id: `kudoText-${idx}`, maxlength: String(MAX_LEN), placeholder: `What would you like to thank ${firstName(m.name)} for? Something specific they did, how they helped you, what they bring to the team…` });
-      ta.value = mine ? mine.text : "";
+      const draft = draftOf(m.id);
+      ta.value = draft != null ? draft : mine ? mine.text : "";
       const chars = h("span", { class: "chars" });
       const btn = h("button", { class: "btn", type: "submit" });
       const del = mine ? h("button", { class: "btn quiet small", type: "button", text: "Take back my kudos", onclick: () => removeKudo(m) }) : null;
@@ -1122,10 +1184,11 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
       };
       syncs.push(sync);
       btn.textContent = mine ? `Update my kudos for ${firstName(m.name)}` : `Send kudos to ${firstName(m.name)}`;
-      ta.addEventListener("input", sync);
+      ta.addEventListener("input", () => { expandShortcodes(ta); setDraft(m.id, ta.value); sync(); });
       box.append(h("form", { class: "kudos-form", onsubmit: (e) => { e.preventDefault(); sendKudo(m, nameInput.value, ta.value, btn); } },
         h("label", { for: `kudoText-${idx}`, text: mine ? `Your kudos for ${firstName(m.name)} (you can edit them until midnight)` : `Your kudos for ${firstName(m.name)}` }),
         ta,
+        ...emojiTools(ta),
         h("div", { class: "form-row" }, chars, h("span", { class: "form-row", style: "gap:8px" }, del, btn))));
       sync();
     });
@@ -1223,9 +1286,10 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     try {
       await api("kudos", { method: "PUT", body: { memberId: m.id, name: n, text: t } });
       store.set("aok-name", n);
+      clearDraft(m.id);
       burst(btn);
       toast(had ? "Kudos updated" : `Kudos sent to ${firstName(m.name)}`);
-      if (document.activeElement) document.activeElement.blur();
+      if (document.activeElement && btn && btn.form && btn.form.contains(document.activeElement)) document.activeElement.blur();
     } catch (e) {
       toast(e.message || "Couldn't save. Try again in a moment.");
     } finally {
@@ -1234,7 +1298,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     await refresh();
   }
   async function removeKudo(m) {
-    try { await api("kudos", { method: "DELETE", body: { memberId: m.id } }); toast("Kudos taken back"); }
+    try { await api("kudos", { method: "DELETE", body: { memberId: m.id } }); clearDraft(m.id); toast("Kudos taken back"); }
     catch (e) { toast(e.message || "Couldn't remove them."); }
     await refresh();
   }
