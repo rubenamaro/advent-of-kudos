@@ -10,7 +10,7 @@ Calendario de adviento para el equipo. Cada día laborable se abren ventanas con
 
 - El organizador entra con una contraseña (`ADMIN_PASSWORD`), añade al equipo (nombre, rol y foto), elige el primer día, cuántas personas salen por día, los días libres, el día de la revelación y la zona horaria.
 - Las personas salen en el orden del panel, varias por día (2 por defecto). Los sábados, domingos y días libres no sale nadie (por defecto, el 7 y el 8 de diciembre).
-- Se pueden enviar kudos a las personas del día y, si hay día de revelación, también con retraso a las de días anteriores hasta ese día (sección «Missed a day?»). Cada navegador deja uno por persona y puede editarlo o retirarlo mientras siga abierto.
+- Se pueden enviar kudos a las personas del día y, si hay día de revelación, también con retraso a las de días anteriores hasta ese día, desde la dirección `/missed` (no se enlaza desde la página principal). Cada navegador deja uno por persona y puede editarlo o retirarlo mientras siga abierto.
 - Los mensajes se mantienen ocultos hasta el día de la revelación (por defecto, el 15 de diciembre): el servidor no los envía antes. Si se deja vacío, cada persona ve los suyos la noche después de su día. El organizador los ve siempre.
 - La página se actualiza sola cada 30 segundos.
 

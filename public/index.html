@@ -608,6 +608,9 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
           <h2 id="catchTitle">Missed a day?</h2>
           <span class="eyebrow" id="catchCount"></span>
         </div>
+        <div class="form-row" style="margin-top:-8px;margin-bottom:6px">
+          <a class="linkish" href="/" style="padding-left:0">← Back to today's stars</a>
+        </div>
         <div class="stack" id="catchBody"></div>
       </section>
 
@@ -1208,6 +1211,9 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
   }
 
   // Kudos can be written late, while they're still wrapped (until the reveal date).
+  // The catch-up list lives at /missed only, so the main page stays about today.
+  const missedPage = location.pathname.replace(/\/+$/, "") === "/missed";
+  if (missedPage) { $("today").hidden = true; document.title = "Missed a day? · Advent of Kudos"; }
   const lateUntil = () => (revealDate() && S.today && S.today < revealDate() ? revealDate() : null);
   const editNote = () => (lateUntil() ? `you can edit them until ${long(lateUntil())}` : "you can edit them until midnight");
 
@@ -1246,9 +1252,19 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     const panel = $("catchup"), body = $("catchBody");
     const isRealView = !S.preview || S.preview === S.today;
     const until = lateUntil();
+    panel.hidden = !missedPage;
+    if (!missedPage) return;
     const earlier = until && isRealView ? sched.filter((m) => m.date < S.today) : [];
-    panel.hidden = !earlier.length;
-    if (!earlier.length) { body.replaceChildren(); return; }
+    if (!earlier.length) {
+      $("catchCount").textContent = "";
+      const why = !S.loaded ? "Loading the calendar…"
+        : !isRealView ? "You're previewing another date. Catching up only works on the real day."
+        : revealDate() && S.today >= revealDate() ? "Every kudo has been unwrapped, so catching up is closed. Thanks to everyone who wrote!"
+        : !revealDate() ? "Catching up isn't available: kudos are revealed the night after each day."
+        : "Nobody's day has passed yet. Come back here if you miss one.";
+      body.replaceChildren(h("p", { class: "hint", text: why }));
+      return;
+    }
     // Don't rebuild while someone is typing here.
     const active = document.activeElement;
     if (active && body.contains(active) && (active.tagName === "TEXTAREA" || active.tagName === "INPUT")) return;
@@ -1359,7 +1375,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     const body = $("dlgBody");
     const list = S.revealed[id];
     if (!list) {
-      const canLate = lateUntil() && m.date < S.today && (!S.preview || S.preview === S.today);
+      const canLate = missedPage && lateUntil() && m.date < S.today && (!S.preview || S.preview === S.today);
       body.replaceChildren(
         h("p", { class: "note", text: revealDate() ? `${m.name}'s kudos are still wrapped. They're unwrapped on ${long(revealDate())}.` : `${m.name}'s kudos are still wrapped. They're revealed at midnight on their day.` }),
         canLate ? h("button", { class: "btn", type: "button", text: S.mine[m.id] ? `Edit my kudos for ${firstName(m.name)}` : `Write kudos for ${firstName(m.name)}`, onclick: () => openCatchup(m.id) }) : null,
