@@ -172,11 +172,15 @@ async function getPhoto(env, id) {
   return new Response(bytes, { headers: { "content-type": type, "cache-control": "public, max-age=31536000, immutable" } });
 }
 
-// The member, if their window is open today (several people can share a day).
-async function todaysMember(db, memberId) {
+// The member, if kudos for them can be written now: on their own day, or later as a
+// catch-up while kudos are still wrapped (before the reveal date).
+async function writableMember(db, memberId) {
   const [cfg, rows] = await Promise.all([loadConfig(db), loadMembers(db)]);
   const today = todayIn(cfg.tz);
-  return schedule(rows, cfg).find((m) => m.date === today && m.id === memberId) || null;
+  const m = schedule(rows, cfg).find((x) => x.id === memberId);
+  if (!m) return null;
+  const late = !!cfg.revealDate && m.date < today && today < cfg.revealDate;
+  return m.date === today || late ? m : null;
 }
 
 async function putKudo(request, env) {
@@ -187,8 +191,8 @@ async function putKudo(request, env) {
   const name = cleanText(body.name, MAX_NAME);
   if (!text) return fail("Write a message first.");
   if (!name) return fail("Tell us your name first.");
-  const current = await todaysMember(env.DB, body.memberId);
-  if (!current) return fail("This window isn't open today.", 409);
+  const current = await writableMember(env.DB, body.memberId);
+  if (!current) return fail("Kudos for this person can't be written right now.", 409);
   await env.DB.prepare(
     `INSERT INTO kudos (member_id, author_key, author_name, text, at) VALUES (?, ?, ?, ?, ?)
      ON CONFLICT (member_id, author_key) DO UPDATE SET author_name = excluded.author_name, text = excluded.text, at = excluded.at`,
@@ -200,8 +204,8 @@ async function deleteKudo(request, env) {
   const key = await authorKey(request, env);
   if (!key) return fail("Missing author token.", 401);
   const body = await readJson(request);
-  const current = await todaysMember(env.DB, body.memberId);
-  if (!current) return fail("This window isn't open today.", 409);
+  const current = await writableMember(env.DB, body.memberId);
+  if (!current) return fail("Kudos for this person can't be written right now.", 409);
   await env.DB.prepare("DELETE FROM kudos WHERE member_id = ? AND author_key = ?").bind(current.id, key).run();
   return json({ ok: true });
 }

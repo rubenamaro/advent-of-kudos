@@ -242,6 +242,26 @@ button, input, textarea { font: inherit; color: inherit; }
 .emoji-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; padding: 8px; border-radius: 14px; background: rgba(3, 8, 22, .55); border: 1px solid var(--glass-line); }
 .emoji-palette button { border: 0; background: transparent; border-radius: 10px; font-size: 22px; line-height: 1; padding: 7px 0; cursor: pointer; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .emoji-palette button:hover, .emoji-palette button:focus-visible { background: var(--glass-strong); }
+.catch-list { display: grid; gap: 10px; }
+.catch-item { display: grid; gap: 12px; }
+.catch-row {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 10px 12px; border-radius: 14px; background: rgba(3, 8, 22, .4); border: 1px solid var(--glass-line);
+}
+.catch-row .mini { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--ring-lo, var(--red-deep)); box-shadow: 0 0 0 2px var(--ring, var(--red)); }
+.catch-row .mini img { width: 100%; height: 100%; object-fit: cover; }
+.catch-row .mini .initials { font-size: 15px; }
+.catch-row .nm { min-width: 0; display: grid; gap: 3px; justify-items: start; }
+.catch-row .nm strong { overflow-wrap: anywhere; }
+.catch-row .nm small { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.count-chip.done { background: rgba(35, 147, 90, .18); color: #a8f0c6; border-color: rgba(35, 147, 90, .5); }
+.count-chip.done::before { background: #3fd08a; box-shadow: 0 0 8px #3fd08a; }
+.count-chip.quiet { background: var(--glass); color: var(--muted); border-color: var(--glass-line); }
+.count-chip.quiet::before { background: var(--muted); box-shadow: none; }
+@media (max-width: 520px) {
+  .catch-row { grid-template-columns: 44px minmax(0, 1fr); }
+  .catch-row > .btn { grid-column: 1 / -1; justify-self: start; }
+}
 .today-title { font-family: var(--f-display); font-size: 28px; line-height: 1.1; }
 .count-chip {
   display: inline-flex; align-items: center; gap: 8px; width: fit-content;
@@ -583,6 +603,14 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
         <p class="hint">Loading the calendar…</p>
       </section>
 
+      <section class="panel" id="catchup" aria-labelledby="catchTitle" hidden>
+        <div class="panel-head">
+          <h2 id="catchTitle">Missed a day?</h2>
+          <span class="eyebrow" id="catchCount"></span>
+        </div>
+        <div class="stack" id="catchBody"></div>
+      </section>
+
       <section class="panel" aria-labelledby="calTitle">
         <div class="panel-head">
           <h2 id="calTitle">The windows</h2>
@@ -732,7 +760,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     loaded: false, error: null,
     today: null, config: null, members: [], counts: {}, revealed: {}, mine: {}, identity: {}, adminEnabled: false,
     adminKey: store.get("aok-admin"), canEdit: false, showLogin: false,
-    preview: null, openId: null, sending: false,
+    preview: null, openId: null, sending: false, expanded: new Set(),
   };
 
   // ---------- API ----------
@@ -948,6 +976,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     renderHeader(sched);
     renderTree(sched);
     renderToday(sched);
+    renderCatchup(sched);
     renderDoors(sched);
     renderAdmin(sched);
     if (S.openId && $("dlg").open) renderDialog(S.openId);
@@ -1170,30 +1199,104 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
             h("span", { class: "count-chip", id: `kudoCount-${idx}` }))),
       );
       if (!isRealDay) return;
-      const mine = S.mine[m.id] || null;
-      const ta = h("textarea", { id: `kudoText-${idx}`, maxlength: String(MAX_LEN), placeholder: `What would you like to thank ${firstName(m.name)} for? Something specific they did, how they helped you, what they bring to the team…` });
-      const draft = draftOf(m.id);
-      ta.value = draft != null ? draft : mine ? mine.text : "";
-      const chars = h("span", { class: "chars" });
-      const btn = h("button", { class: "btn", type: "submit" });
-      const del = mine ? h("button", { class: "btn quiet small", type: "button", text: "Take back my kudos", onclick: () => removeKudo(m) }) : null;
-      const sync = () => {
-        chars.textContent = `${ta.value.length}/${MAX_LEN}`;
-        const v = ta.value.trim(), n = nameInput.value.trim();
-        btn.disabled = S.sending || !v || !n || (mine && v === mine.text.trim() && n === mine.name);
-      };
+      const { form, sync } = kudoForm(m, String(idx), nameInput);
       syncs.push(sync);
-      btn.textContent = mine ? `Update my kudos for ${firstName(m.name)}` : `Send kudos to ${firstName(m.name)}`;
-      ta.addEventListener("input", () => { expandShortcodes(ta); setDraft(m.id, ta.value); sync(); });
-      box.append(h("form", { class: "kudos-form", onsubmit: (e) => { e.preventDefault(); sendKudo(m, nameInput.value, ta.value, btn); } },
-        h("label", { for: `kudoText-${idx}`, text: mine ? `Your kudos for ${firstName(m.name)} (you can edit them until midnight)` : `Your kudos for ${firstName(m.name)}` }),
-        ta,
-        ...emojiTools(ta),
-        h("div", { class: "form-row" }, chars, h("span", { class: "form-row", style: "gap:8px" }, del, btn))));
-      sync();
+      box.append(form);
     });
     box.append(h("p", { class: "hint", text: revealHint() }));
     updateTodayMeta(people);
+  }
+
+  // Kudos can be written late, while they're still wrapped (until the reveal date).
+  const lateUntil = () => (revealDate() && S.today && S.today < revealDate() ? revealDate() : null);
+  const editNote = () => (lateUntil() ? `you can edit them until ${long(lateUntil())}` : "you can edit them until midnight");
+
+  function kudoForm(m, key, nameInput) {
+    const mine = S.mine[m.id] || null;
+    const ta = h("textarea", { id: `kudoText-${key}`, maxlength: String(MAX_LEN), placeholder: `What would you like to thank ${firstName(m.name)} for? Something specific they did, how they helped you, what they bring to the team…` });
+    const draft = draftOf(m.id);
+    ta.value = draft != null ? draft : mine ? mine.text : "";
+    const chars = h("span", { class: "chars" });
+    const btn = h("button", { class: "btn", type: "submit" });
+    const del = mine ? h("button", { class: "btn quiet small", type: "button", text: "Take back my kudos", onclick: () => removeKudo(m) }) : null;
+    const sync = () => {
+      chars.textContent = `${ta.value.length}/${MAX_LEN}`;
+      const v = ta.value.trim(), n = nameInput.value.trim();
+      btn.disabled = S.sending || !v || !n || (mine && v === mine.text.trim() && n === mine.name);
+    };
+    btn.textContent = mine ? `Update my kudos for ${firstName(m.name)}` : `Send kudos to ${firstName(m.name)}`;
+    ta.addEventListener("input", () => { expandShortcodes(ta); setDraft(m.id, ta.value); sync(); });
+    const form = h("form", { class: "kudos-form", onsubmit: (e) => { e.preventDefault(); sendKudo(m, nameInput.value, ta.value, btn); } },
+      h("label", { for: `kudoText-${key}`, text: mine ? `Your kudos for ${firstName(m.name)} (${editNote()})` : `Your kudos for ${firstName(m.name)}` }),
+      ta,
+      ...emojiTools(ta),
+      h("div", { class: "form-row" }, chars, h("span", { class: "form-row", style: "gap:8px" }, del, btn)));
+    sync();
+    return { form, sync, ta };
+  }
+
+  function nameField(id) {
+    const input = h("input", { type: "text", id, maxlength: "60", autocomplete: "name", placeholder: "Your name", required: true });
+    const anyMine = Object.values(S.mine)[0];
+    input.value = savedName() || (anyMine && anyMine.name) || "";
+    return input;
+  }
+
+  function renderCatchup(sched) {
+    const panel = $("catchup"), body = $("catchBody");
+    const isRealView = !S.preview || S.preview === S.today;
+    const until = lateUntil();
+    const earlier = until && isRealView ? sched.filter((m) => m.date < S.today) : [];
+    panel.hidden = !earlier.length;
+    if (!earlier.length) { body.replaceChildren(); return; }
+    // Don't rebuild while someone is typing here.
+    const active = document.activeElement;
+    if (active && body.contains(active) && (active.tagName === "TEXTAREA" || active.tagName === "INPUT")) return;
+
+    const wrote = (m) => !!S.mine[m.id];
+    const list = [...earlier].sort((a, b) => wrote(a) - wrote(b) || countFor(a.id) - countFor(b.id) || a.day - b.day);
+    const missing = list.filter((m) => !wrote(m)).length;
+    $("catchCount").textContent = missing ? `${missing} still to write` : "All caught up";
+
+    const syncs = [];
+    const nameInput = nameField("catchName");
+    nameInput.addEventListener("input", () => { store.set("aok-name", nameInput.value.trim() || null); syncs.forEach((f) => f()); });
+    body.replaceChildren(
+      h("p", { class: "hint", text: `Kudos stay wrapped until ${long(until)}, so there's still time to write to earlier stars. The ones you haven't written to, and those with the fewest kudos, come first.` }),
+      h("div", { class: "kudos-form" }, h("label", { for: "catchName", text: "From" }), nameInput),
+      h("div", { class: "catch-list" }, list.map((m) => {
+        const n = countFor(m.id);
+        const open = S.expanded.has(m.id);
+        const chip = wrote(m)
+          ? h("span", { class: "count-chip done", text: "You wrote to them" })
+          : n === 0 ? h("span", { class: "count-chip", text: "No kudos yet" })
+          : h("span", { class: "count-chip quiet", text: `${n} ${n === 1 ? "kudo" : "kudos"} so far` });
+        const item = h("div", { class: "catch-item", id: `catch-${m.id}` },
+          h("div", { class: "catch-row", style: ringVars(m.ring) },
+            h("span", { class: "mini" }, face(m)),
+            h("span", { class: "nm" }, h("strong", { text: m.name }), h("small", { text: `Window ${m.day} · ${short(m.date)}` }), chip),
+            h("button", { class: "btn small " + (open || wrote(m) ? "quiet" : ""), type: "button", "aria-expanded": String(open),
+              text: open ? "Close" : wrote(m) ? "Edit my kudos" : "Write kudos",
+              onclick: () => { open ? S.expanded.delete(m.id) : S.expanded.add(m.id); renderCatchup(schedule()); if (!open) { const t = $(`kudoText-c${m.day}`); if (t) t.focus(); } } })));
+        if (open) {
+          const { form, sync } = kudoForm(m, `c${m.day}`, nameInput);
+          syncs.push(sync);
+          item.append(form);
+        }
+        return item;
+      })),
+    );
+  }
+
+  function openCatchup(id) {
+    closeDialog();
+    S.expanded.add(id);
+    renderCatchup(schedule());
+    const item = $(`catch-${id}`);
+    if (!item) return;
+    item.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    const t = item.querySelector("textarea");
+    if (t) setTimeout(() => t.focus({ preventScroll: true }), reduced ? 0 : 400);
   }
 
   function updateTodayMeta(people) {
@@ -1256,7 +1359,11 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     const body = $("dlgBody");
     const list = S.revealed[id];
     if (!list) {
-      body.replaceChildren(h("p", { class: "note", text: revealDate() ? `${m.name}'s kudos are still wrapped. They're unwrapped on ${long(revealDate())}.` : `${m.name}'s kudos are still wrapped. They're revealed at midnight on their day.` }));
+      const canLate = lateUntil() && m.date < S.today && (!S.preview || S.preview === S.today);
+      body.replaceChildren(
+        h("p", { class: "note", text: revealDate() ? `${m.name}'s kudos are still wrapped. They're unwrapped on ${long(revealDate())}.` : `${m.name}'s kudos are still wrapped. They're revealed at midnight on their day.` }),
+        canLate ? h("button", { class: "btn", type: "button", text: S.mine[m.id] ? `Edit my kudos for ${firstName(m.name)}` : `Write kudos for ${firstName(m.name)}`, onclick: () => openCatchup(m.id) }) : null,
+      );
       return;
     }
     if (!list.length) {
@@ -1287,6 +1394,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
       await api("kudos", { method: "PUT", body: { memberId: m.id, name: n, text: t } });
       store.set("aok-name", n);
       clearDraft(m.id);
+      S.expanded.delete(m.id);
       burst(btn);
       toast(had ? "Kudos updated" : `Kudos sent to ${firstName(m.name)}`);
       if (document.activeElement && btn && btn.form && btn.form.contains(document.activeElement)) document.activeElement.blur();
