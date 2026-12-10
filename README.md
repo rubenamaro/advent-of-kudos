@@ -1,17 +1,20 @@
 # Advent of Kudos 🎄
 
-Calendario de adviento para el equipo. Cada día laborable se abren ventanas con personas del equipo (2 por día por defecto) y el resto les deja **kudos**. A medianoche sus fotos se convierten en bolas del árbol de Navidad, y todos los kudos se revelan juntos el día de la revelación.
+Calendario de adviento para el equipo. Cada día laborable se abren ventanas con personas del equipo (2 por día por defecto) y el resto les deja **kudos**. A medianoche sus fotos se convierten en bolas del árbol de Navidad, y todos los kudos se revelan juntos cuando el organizador los desenvuelve a mano.
 
-- **Web:** `public/index.html` (HTML, CSS y JS sin dependencias).
+- **Web:** `public/index.html` (el calendario), `public/wrapped.html` (la presentación, en `/wrapped`) y `public/print.html` (las tarjetas para imprimir, en `/print`). HTML, CSS y JS sin dependencias.
 - **API:** `functions/api/[[path]].js` (Cloudflare Pages Functions).
 - **Base de datos:** Cloudflare D1. Las tablas se crean solas en la primera petición.
 
 ## Cómo funciona
 
-- El organizador entra con una contraseña (`ADMIN_PASSWORD`), añade al equipo (nombre, rol y foto), elige el primer día, cuántas personas salen por día, los días libres, el día de la revelación y la zona horaria.
+- El organizador entra con una contraseña (`ADMIN_PASSWORD`), añade al equipo (nombre, rol y foto), elige el primer día, cuántas personas salen por día, los días libres y la zona horaria.
 - Las personas salen en el orden del panel, varias por día (2 por defecto). Los sábados, domingos y días libres no sale nadie (por defecto, el 7 y el 8 de diciembre).
-- Se pueden enviar kudos a las personas del día y, si hay día de revelación, también con retraso a las de días anteriores hasta ese día, desde la dirección `/missed` (no se enlaza desde la página principal). Cada navegador deja uno por persona y puede editarlo o retirarlo mientras siga abierto.
-- Los mensajes se mantienen ocultos hasta el día de la revelación (por defecto, el 15 de diciembre): el servidor no los envía antes. Si se deja vacío, cada persona ve los suyos la noche después de su día. El organizador los ve siempre.
+- Se pueden enviar kudos a las personas del día y, con retraso, a las de días anteriores desde la dirección `/missed` (no se enlaza desde la página principal). Cada navegador deja uno por persona y puede editarlo o retirarlo hasta la revelación.
+- Los mensajes están ocultos hasta que el organizador pulsa **Unwrap all kudos** en su panel: el servidor no los envía antes, y desde ese momento ya no se puede escribir. Se puede deshacer con **Wrap them again**. El organizador los ve siempre.
+- **`/wrapped`**: presentación a pantalla completa estilo *Spotify Wrapped*, con una diapositiva por persona y una frase que resume sus kudos. Se avanza con → o la barra espaciadora (o tocando la pantalla) y `F` pone pantalla completa. El organizador escribe las frases en *Edit the lines*, o las genera con IA si está conectado Workers AI (ver abajo); si una queda vacía, se muestran las palabras más repetidas.
+- **`/print`**: una tarjeta A4 por persona con su foto, su frase y todos sus kudos, lista para imprimir o guardar como PDF.
+- Antes de la revelación, `/wrapped` y `/print` solo funcionan para el organizador (con la sesión iniciada en ese navegador), para poder prepararlos.
 - La página se actualiza sola cada 30 segundos.
 
 ## Puesta en marcha en Cloudflare
@@ -27,7 +30,8 @@ Calendario de adviento para el equipo. Cada día laborable se abren ventanas con
    - *D1 database:* `advent-of-kudos`
 4. **Contraseña del organizador.** *Settings → Variables and Secrets* → *Add* → tipo **Secret**, nombre `ADMIN_PASSWORD`, valor la contraseña que quieras.
 5. **Volver a desplegar** para que se apliquen los cambios: *Deployments* → en el último despliegue, menú `⋯` → *Retry deployment*.
-6. Abre `https://<tu-proyecto>.pages.dev`, pulsa **Organizer** abajo del todo, entra con la contraseña y añade al equipo.
+6. *(Opcional)* **IA para las frases del Wrapped.** *Settings → Bindings* → *Add* → *Workers AI*, nombre de variable `AI`. Usa el plan gratuito de Workers AI y vuelve a desplegar.
+7. Abre `https://<tu-proyecto>.pages.dev`, pulsa **Organizer** abajo del todo, entra con la contraseña y añade al equipo.
 
 ### Opcional: acceso solo para el equipo (Cloudflare Access)
 

@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kudos Wrapped · Advent of Kudos</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Yeseva+One&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&family=DM+Mono:wght@500&display=swap">
+<style>
+/* A full-screen story: bold flat colour fields, giant type and shapes that move, one slide per teammate. */
+:root {
+  --f-big: "Bricolage Grotesque", "Nunito Sans", system-ui, sans-serif;
+  --f-xmas: "Yeseva One", Georgia, serif;
+  --f-body: "Nunito Sans", system-ui, sans-serif;
+  --f-mono: "DM Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(.2, .9, .25, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #050b1f; color: #fff; font-family: var(--f-body); overflow: hidden; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+button { font: inherit; }
+
+/* ---------- stage ---------- */
+.stage { position: fixed; inset: 0; }
+.slide {
+  position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center;
+  background: var(--bg); color: var(--fg);
+  opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s linear .5s;
+  padding: calc(64px + env(safe-area-inset-top)) clamp(20px, 6vw, 96px) calc(56px + env(safe-area-inset-bottom));
+}
+.slide.on { opacity: 1; visibility: visible; transition: opacity .5s ease; z-index: 1; }
+
+/* moving shapes behind the content */
+.shapes { position: absolute; inset: 0; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; background: var(--a); opacity: .9; }
+.blob.b1 { width: 62vmax; height: 62vmax; right: -24vmax; top: -26vmax; animation: drift 18s ease-in-out infinite alternate; }
+.blob.b2 { width: 38vmax; height: 38vmax; left: -14vmax; bottom: -18vmax; background: var(--b); animation: drift 14s ease-in-out infinite alternate-reverse; }
+.ring { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; border: 3.2vmax solid var(--b); left: 58%; bottom: -30vmax; opacity: .55; animation: spin 40s linear infinite; }
+.stripe { position: absolute; left: -10%; right: -10%; height: 9vmax; top: 64%; background: repeating-linear-gradient(90deg, var(--a) 0 6vmax, transparent 6vmax 12vmax); transform: rotate(-8deg); opacity: .32; animation: slide 12s linear infinite; }
+.flakes { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(255,255,255,.7) 1.4px, transparent 1.6px), radial-gradient(circle, rgba(255,255,255,.45) 1px, transparent 1.2px); background-size: 120px 120px, 70px 70px; background-position: 0 0, 30px 40px; animation: snow 16s linear infinite; opacity: .55; }
+@keyframes drift { to { transform: translate(-6vmax, 5vmax) scale(1.08); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes slide { to { background-position: 12vmax 0; } }
+@keyframes snow { to { background-position: 0 120px, 30px 110px; } }
+
+.content { position: relative; z-index: 1; width: min(1180px, 100%); }
+.center { text-align: center; display: grid; justify-items: center; }
+
+/* entrance choreography, replayed each time a slide turns on */
+.in { opacity: 0; transform: translateY(28px); }
+.on .in { animation: rise .8s var(--ease) forwards; animation-delay: calc(var(--d, 0) * 1s); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+.pop { opacity: 0; transform: scale(.4) rotate(-12deg); }
+.on .pop { animation: pop .9s cubic-bezier(.3, 1.5, .5, 1) forwards; animation-delay: calc(var(--d, 0) * 1s); }
+@keyframes pop { to { opacity: 1; transform: none; } }
+
+.kicker { font: 500 clamp(12px, 1.5vw, 17px)/1.2 var(--f-mono); letter-spacing: .22em; text-transform: uppercase; opacity: .85; margin: 0 0 18px; }
+.mega { font: 800 clamp(56px, 12.5vw, 220px)/.86 var(--f-big); letter-spacing: -.045em; margin: 0; text-wrap: balance; }
+.big { font: 800 clamp(36px, 6.6vw, 112px)/.95 var(--f-big); letter-spacing: -.035em; margin: 0; text-wrap: balance; }
+.mid { font: 700 clamp(20px, 2.6vw, 38px)/1.2 var(--f-big); letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+.small { font: 400 clamp(14px, 1.5vw, 19px)/1.5 var(--f-body); opacity: .85; margin: 0; }
+.xmas { font-family: var(--f-xmas); font-weight: 400; letter-spacing: 0; }
+.accent { color: var(--hl); }
+
+/* cover */
+.cover .brand { font: 400 clamp(22px, 3vw, 40px)/1 var(--f-xmas); margin-bottom: 14px; }
+.cover .mega span { display: block; }
+.cover .mega .w { color: var(--hl); }
+.cover .meta { margin-top: 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 14%, transparent); font: 800 clamp(13px, 1.4vw, 17px)/1 var(--f-body); }
+.hint-start { margin-top: 34px; font: 500 13px/1.4 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .7; animation: blink 2.4s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+
+/* stats */
+.counter { font: 800 clamp(110px, 26vw, 420px)/.8 var(--f-big); letter-spacing: -.06em; margin: 8px 0 14px; color: var(--hl); font-variant-numeric: tabular-nums; }
+.emoji-giant { font-size: clamp(120px, 24vw, 340px); line-height: 1; margin: 6px 0 10px; filter: drop-shadow(0 14px 30px rgba(0,0,0,.25)); }
+.wordcloud { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; margin-top: 26px; max-width: 900px; }
+.wordcloud span { padding: 8px 16px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 12%, transparent); font: 700 clamp(15px, 1.8vw, 24px)/1 var(--f-big); }
+.wordcloud span:first-child { background: var(--hl); color: var(--bg); }
+
+/* person */
+.person { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
+.bauble { position: relative; width: min(38vw, 52vh, 460px); aspect-ratio: 1 / 1.08; justify-self: center; }
+.bauble .cap { position: absolute; top: 0; left: 50%; width: 18%; height: 11%; transform: translateX(-50%); border-radius: 12px 12px 6px 6px; background: linear-gradient(90deg, #9a6c17, #ffe08a 45%, #9a6c17); z-index: 1; }
+.bauble .cap::before { content: ""; position: absolute; top: -48%; left: 50%; width: 46%; aspect-ratio: 1; transform: translateX(-50%); border: 4px solid #ffe08a; border-radius: 50%; }
+.bauble .ball { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 1; border-radius: 50%; padding: 3.5%; background: radial-gradient(circle at 30% 25%, var(--rh), var(--rr) 55%, var(--rl)); box-shadow: 0 40px 80px rgba(0,0,0,.35); }
+.bauble .face { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--rl); }
+.bauble img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bauble .initials { font: 800 clamp(60px, 10vw, 150px)/1 var(--f-big); color: #fff; }
+.bauble .ball::after { content: ""; position: absolute; top: 11%; left: 17%; width: 26%; height: 14%; border-radius: 50%; background: rgba(255,255,255,.55); transform: rotate(-30deg); filter: blur(2px); }
+.on .bauble .ball { animation: sway 5s ease-in-out 1.2s infinite; transform-origin: 50% -10%; }
+@keyframes sway { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+.count-badge { position: absolute; right: -2%; bottom: 6%; z-index: 2; width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--hl); color: var(--bg); display: grid; place-content: center; text-align: center; box-shadow: 0 16px 30px rgba(0,0,0,.25); rotate: 10deg; }
+.count-badge b { font: 800 clamp(26px, 4.4vw, 64px)/.9 var(--f-big); letter-spacing: -.04em; }
+.count-badge small { font: 800 clamp(10px, 1vw, 14px)/1.1 var(--f-body); text-transform: uppercase; letter-spacing: .08em; }
+.who .name { font: 800 clamp(44px, 7.4vw, 128px)/.9 var(--f-big); letter-spacing: -.045em; margin: 0 0 8px; overflow-wrap: anywhere; }
+.who .role { font: 700 clamp(15px, 1.7vw, 22px)/1.3 var(--f-body); opacity: .8; margin: 0; }
+.line { margin: clamp(22px, 4vh, 40px) 0 0; font: 800 clamp(26px, 3.6vw, 60px)/1.06 var(--f-big); letter-spacing: -.025em; text-wrap: balance; color: var(--fg); }
+.line.m { font-size: clamp(22px, 3vw, 48px); }
+.line.l { font-size: clamp(19px, 2.4vw, 38px); line-height: 1.12; }
+.line::before { content: "“"; display: block; font: 400 1.6em/.6 var(--f-xmas); color: var(--hl); margin-bottom: .1em; }
+.line.fallback::before { content: none; }
+.tease { margin-top: clamp(22px, 4vh, 40px); font: 500 13px/1.4 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; opacity: .75; animation: blink 2.4s ease-in-out infinite; }
+.step0 .line, .step0 .chips { display: none; }
+.step1 .tease { display: none; }
+.step1 .line { animation: rise .9s var(--ease) both; }
+.step1 .chips { animation: rise .9s var(--ease) .35s both; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.chips span { padding: 7px 14px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 14%, transparent); font: 700 clamp(13px, 1.3vw, 17px)/1 var(--f-body); }
+
+/* outro tree */
+.tree-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 1.4vw, 16px); max-width: 980px; margin: 30px auto 0; }
+.tree-grid .mini { width: clamp(40px, 6vw, 78px); aspect-ratio: 1; border-radius: 50%; padding: 3px; background: radial-gradient(circle at 30% 25%, var(--rh), var(--rr) 55%, var(--rl)); opacity: 0; transform: translateY(-40px) scale(.6); }
+.on .tree-grid .mini { animation: drop .7s cubic-bezier(.3, 1.45, .5, 1) forwards; animation-delay: calc(.6s + var(--i) * .06s); }
+@keyframes drop { to { opacity: 1; transform: none; } }
+.tree-grid .mini > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--rl); font: 800 14px/1 var(--f-big); }
+.tree-grid img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- chrome: progress, controls ---------- */
+.progress { position: fixed; z-index: 5; top: calc(14px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; gap: 4px; }
+.progress i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.28); overflow: hidden; }
+.progress i::after { content: ""; display: block; height: 100%; width: 0; background: #fff; }
+.progress i.done::after { width: 100%; }
+.progress i.now::after { width: 100%; animation: fill .6s ease-out; }
+@keyframes fill { from { width: 0; } }
+.top { position: fixed; z-index: 5; top: calc(28px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none; }
+.top .tag { font: 400 17px/1 var(--f-xmas); opacity: .9; text-shadow: 0 1px 8px rgba(0,0,0,.2); }
+.top .tools { display: flex; gap: 8px; pointer-events: auto; }
+.chip-btn { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(0,0,0,.28); color: #fff; font: 800 12px/1 var(--f-body); cursor: pointer; backdrop-filter: blur(6px); text-decoration: none; }
+.chip-btn:hover { background: rgba(0,0,0,.45); }
+.tap { position: fixed; z-index: 3; top: 0; bottom: 0; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tap.prev { left: 0; width: 30%; }
+.tap.next { right: 0; width: 70%; }
+body.idle { cursor: none; }
+body.idle .top .tools { opacity: 0; transition: opacity .4s; }
+
+/* ---------- messages & editor ---------- */
+.msg { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: radial-gradient(900px 500px at 50% 0, #1b3266, #050b1f 70%); z-index: 6; text-align: center; }
+.msg > div { max-width: 520px; }
+.msg h1 { font: 400 clamp(28px, 4vw, 40px)/1.15 var(--f-xmas); color: #f4c452; margin: 0 0 12px; }
+.msg p { color: #b9c4dc; line-height: 1.55; margin: 0 0 20px; }
+.btn { border: 0; border-radius: 999px; padding: 12px 20px; cursor: pointer; font: 800 14px/1 var(--f-body); color: #3a2605; background: linear-gradient(180deg, #ffe08a, #f4c452 55%, #b9811f); text-decoration: none; display: inline-block; }
+.btn.quiet { background: rgba(255,255,255,.1); color: #f7f1e3; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+.btn.small { padding: 8px 14px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.editor { position: fixed; inset: 0; z-index: 8; background: rgba(3, 7, 20, .78); backdrop-filter: blur(8px); display: grid; place-items: center; padding: 16px; }
+.editor .card { width: min(860px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: #0c1b3d; color: #f7f1e3; border-radius: 20px; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.editor header { position: sticky; top: 0; z-index: 1; background: #0c1b3d; padding: 20px 22px 14px; border-bottom: 1px solid rgba(255,255,255,.1); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.editor header h2 { margin: 0 auto 0 0; font: 400 24px/1.1 var(--f-xmas); color: #f4c452; }
+.editor header p { flex-basis: 100%; margin: 4px 0 0; color: #b9c4dc; font-size: 14px; line-height: 1.5; }
+.editor ul { list-style: none; margin: 0; padding: 8px 22px 22px; display: grid; gap: 14px; }
+.editor li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.editor li .mini { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #16306b; display: grid; place-items: center; font: 800 14px/1 var(--f-big); }
+.editor li .mini img { width: 100%; height: 100%; object-fit: cover; }
+.editor li strong { font-size: 16px; }
+.editor li small { color: #b9c4dc; margin-left: 6px; }
+.editor textarea { width: 100%; margin-top: 8px; min-height: 64px; resize: vertical; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; padding: 10px 12px; font: 400 15px/1.45 var(--f-body); }
+.editor textarea:focus { outline: 2px solid #f4c452; outline-offset: 1px; }
+.editor .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.editor .row .chars { margin-right: auto; color: #b9c4dc; font: 500 12px/1 var(--f-mono); }
+.toast { position: fixed; z-index: 9; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #fbf5e8; color: #2a1d14; padding: 12px 18px; border-radius: 12px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100vw - 32px); }
+
+@media (max-width: 760px) {
+  .person { grid-template-columns: 1fr; gap: 18px; text-align: center; }
+  .bauble { width: min(58vw, 34vh); }
+  .chips { justify-content: center; }
+  .who .name { font-size: clamp(38px, 11vw, 64px); }
+  .tap.prev { width: 35%; } .tap.next { width: 65%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<div class="progress" id="progress"></div>
+<div class="top">
+  <span class="tag">Advent of Kudos</span>
+  <span class="tools">
+    <button class="chip-btn" type="button" id="editBtn" hidden>Edit the lines</button>
+    <button class="chip-btn" type="button" id="fsBtn">Full screen</button>
+  </span>
+</div>
+<button class="tap prev" type="button" id="tapPrev" aria-label="Previous slide"></button>
+<button class="tap next" type="button" id="tapNext" aria-label="Next slide"></button>
+<div class="msg" id="msg"><div><h1>Unwrapping…</h1><p>Loading the kudos.</p></div></div>
+<div class="editor" id="editor" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  // Flat, saturated Wrapped-style fields with a Christmas twist: bg, fg, highlight, shape a/b.
+  const PALETTES = [
+    { bg: "#e0263f", fg: "#fff6e0", hl: "#ffd25e", a: "#b3122b", b: "#ff7a59" },
+    { bg: "#0f5c3a", fg: "#e9fff2", hl: "#ffcf4a", a: "#167a4d", b: "#0a3d27" },
+    { bg: "#121e52", fg: "#ffffff", hl: "#ff5b78", a: "#2a3fa0", b: "#7fd3ff" },
+    { bg: "#f4c452", fg: "#2a1700", hl: "#c21d35", a: "#ffdd7a", b: "#e09a1f" },
+    { bg: "#6d1a5a", fg: "#ffe8f5", hl: "#7fe7c4", a: "#8f2b78", b: "#ff7ab8" },
+    { bg: "#bfe6ff", fg: "#08214a", hl: "#e0263f", a: "#e8f6ff", b: "#7cc0f0" },
+    { bg: "#ff6a3d", fg: "#2b0a00", hl: "#fff3c4", a: "#ff8c5f", b: "#d8401c" },
+    { bg: "#1b1b1f", fg: "#f7f1e3", hl: "#f4c452", a: "#2c2c34", b: "#dc2f45" },
+  ];
+  const RINGS = [
+    { r: "#dc2f45", h: "#ff8a98", l: "#861325" },
+    { r: "#e0a83a", h: "#fff0b8", l: "#8a5d12" },
+    { r: "#3f7fd0", h: "#a8d9f2", l: "#16306b" },
+    { r: "#23935a", h: "#8fe3b2", l: "#0d3b26" },
+    { r: "#b04fc4", h: "#efb7ff", l: "#4e1460" },
+    { r: "#cfd8e6", h: "#ffffff", l: "#6c7a92" },
+  ];
+  const STOP = new Set(`a an the and or but if then so of to in on at by for from with without about into over after before
+  is are was were be been being am do does did done have has had having it its it's this that these those there here
+  i me my mine we us our you your yours he him his she her they them their what which who whom when where why how
+  all any both each few more most other some such no nor not only own same than too very can will just should would could
+  also really always every much many one two thanks thank thx kudos kudo team year time make makes made get gets got way
+  lot lots well like even still ever being thing things you're youre i'm im it’s you’re
+  el la los las un una unos unas y o pero si de del al a en con sin por para sobre entre desde hasta que qué quien quién
+  es son era eran ser estar está están estás esta este esto estos estas ese esa eso esos esas aquel muy más mas menos
+  mi mis tu tus su sus nuestro nuestra nos te le les lo me se ya también tambien siempre todo toda todos todas cada
+  como cómo cuando donde porque gracias kudos hace haces hacer has hay tiene tienes tener ha he han sido fue
+  equipo año vez veces mucho mucha muchos muchas tan tanto así asi bien gran grande cosa cosas día dias días
+  eres soy sois somos sea sabes nunca algo alguien nada otro otra otros otras solo sólo aquí ahí hacia cuál
+  you've we're i've because everyone someone anything something everything always`.split(/\s+/));
+
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  };
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "style") el.style.cssText = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return el;
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400);
+  }
+  const initialsOf = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase() || "?";
+  const firstName = (n) => String(n || "").trim().split(/\s+/)[0] || n;
+  const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const fmtDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+  const nf = new Intl.NumberFormat("en-US");
+  const paletteVars = (p) => `--bg:${p.bg};--fg:${p.fg};--hl:${p.hl};--a:${p.a};--b:${p.b}`;
+  const ringVars = (r) => `--rr:${r.r};--rh:${r.h};--rl:${r.l}`;
+  const face = (m) => (m.photo ? h("img", { src: m.photo, alt: "" }) : h("span", { class: "initials", text: initialsOf(m.name) }));
+
+  // ---------- stats ----------
+  const EMOJI = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
+  function topEmoji(texts) {
+    const c = new Map();
+    for (const t of texts) for (const e of t.match(EMOJI) || []) c.set(e, (c.get(e) || 0) + 1);
+    return [...c.entries()].sort((a, b) => b[1] - a[1]);
+  }
+  let NAMES = new Set();
+  function topWords(texts, extraStop = []) {
+    const skip = new Set([...extraStop.map((w) => w.toLowerCase())]);
+    const df = new Map();
+    for (const t of texts) {
+      const seen = new Set((t.toLowerCase().match(/[\p{L}][\p{L}'’-]*/gu) || [])
+        .map((w) => w.replace(/['’-]+$/, ""))
+        .filter((w) => w.length >= 4 && !STOP.has(w) && !NAMES.has(w) && !skip.has(w)));
+      for (const w of seen) df.set(w, (df.get(w) || 0) + 1);
+    }
+    return [...df.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+  const wordCount = (texts) => texts.reduce((n, t) => n + (t.match(/[\p{L}\p{N}]+/gu) || []).length, 0);
+  function joinList(xs) { return xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]; }
+
+  // ---------- state ----------
+  const adminKey = store.get("aok-admin");
+  let S = null;          // /api/state
+  let people = [];       // members with kudos, in calendar order
+  let slides = [];       // { el, steps }
+  let idx = 0, step = 0;
+
+  async function api(path, opts = {}) {
+    const headers = adminKey ? { "x-admin-key": adminKey } : {};
+    if (opts.body !== undefined) headers["content-type"] = "application/json";
+    const res = await fetch("/api/" + path, { method: opts.method || "GET", headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) });
+    let data = null; try { data = await res.json(); } catch {}
+    if (!res.ok) { const e = new Error((data && data.error) || `Request failed (${res.status})`); e.status = res.status; throw e; }
+    return data;
+  }
+
+  // ---------- slides ----------
+  function shell(p, cls, ...content) {
+    return h("section", { class: "slide " + (cls || ""), style: paletteVars(p) },
+      h("div", { class: "shapes" }, h("span", { class: "blob b1" }), h("span", { class: "blob b2" }), h("span", { class: "ring" }), h("span", { class: "stripe" }), h("span", { class: "flakes" })),
+      ...content);
+  }
+
+  function build() {
+    const stage = $("stage");
+    stage.replaceChildren();
+    slides = [];
+    const add = (el, steps = 1) => { stage.append(el); slides.push({ el, steps }); };
+    const all = people.flatMap((m) => S.revealed[m.id].map((k) => k.text));
+    const totalKudos = all.length;
+    const year = S.today.slice(0, 4);
+
+    // 1 · cover
+    add(shell(PALETTES[0], "cover",
+      h("div", { class: "content center" },
+        h("p", { class: "brand in", style: "--d:.1", text: "Advent of Kudos" }),
+        h("h1", { class: "mega in", style: "--d:.25" }, h("span", { text: "Kudos" }), h("span", { class: "w", text: `Wrapped ${year}` })),
+        h("div", { class: "meta in", style: "--d:.55" },
+          h("span", { class: "pill", text: `🎄 ${people.length} teammates` }),
+          h("span", { class: "pill", text: `🎁 ${nf.format(totalKudos)} kudos` })),
+        h("p", { class: "hint-start in", style: "--d:.9", text: "Press → or tap to start" }))));
+
+    // 2 · total kudos
+    const words = wordCount(all);
+    add(shell(PALETTES[2], "",
+      h("div", { class: "content center" },
+        h("p", { class: "kicker in", style: "--d:.1", text: "This December, the team wrote" }),
+        h("div", { class: "counter pop", style: "--d:.3", "data-count": String(totalKudos), text: "0" }),
+        h("p", { class: "big in", style: "--d:.6", text: totalKudos === 1 ? "kudo" : "kudos" }),
+        h("p", { class: "small in", style: "--d:.9;margin-top:18px", text: `That's ${nf.format(words)} words of thanks, about ${Math.max(1, Math.round(words / 220))} minutes of reading.` }))));
+
+    // 3 · emoji + words
+    const em = topEmoji(all);
+    const tw = topWords(all).slice(0, 8);
+    if (em.length || tw.length) {
+      add(shell(PALETTES[3], "",
+        h("div", { class: "content center" },
+          em.length ? [
+            h("p", { class: "kicker in", style: "--d:.1", text: "The team's favourite emoji" }),
+            h("div", { class: "emoji-giant pop", style: "--d:.25", text: em[0][0] }),
+            h("p", { class: "mid in", style: "--d:.5", text: `used ${em[0][1]} ${em[0][1] === 1 ? "time" : "times"}` }),
+          ] : h("p", { class: "kicker in", style: "--d:.1", text: "The words you used most" }),
+          tw.length ? h("div", { class: "wordcloud in", style: "--d:.75" }, tw.map(([w]) => h("span", { text: w }))) : null)));
+    }
+
+    // 4 · intro to the people
+    add(shell(PALETTES[7], "",
+      h("div", { class: "content center" },
+        h("p", { class: "kicker in", style: "--d:.1", text: "And now" }),
+        h("p", { class: "mega in", style: "--d:.25" }, "Meet the ", h("span", { class: "accent xmas", text: "stars" })),
+        h("p", { class: "small in", style: "--d:.6;margin-top:22px", text: "One bauble at a time. Here's what the team had to say." }))));
+
+    // people
+    people.forEach((m, i) => {
+      const kudos = S.revealed[m.id];
+      const texts = kudos.map((k) => k.text);
+      const p = PALETTES[(i + 1) % PALETTES.length];
+      const ring = RINGS[i % RINGS.length];
+      const words = topWords(texts, m.name.split(/\s+/)).filter(([, n]) => texts.length < 3 || n >= 1).slice(0, 3).map(([w]) => w);
+      const emo = topEmoji(texts).slice(0, 3).map(([e]) => e);
+      let lineText = (m.summary || "").trim(), fallback = false;
+      if (!lineText) {
+        fallback = true;
+        lineText = words.length ? `The team keeps coming back to ${joinList(words)}.` : texts[0] ? texts.reduce((a, b) => (a.length <= b.length ? a : b)) : "Thank you for being you.";
+      }
+      const size = lineText.length > 130 ? " l" : lineText.length > 70 ? " m" : "";
+      const el = shell(p, "step0",
+        h("div", { class: "content person" },
+          h("div", { class: "bauble pop", style: `--d:.15;${ringVars(ring)}` },
+            h("span", { class: "cap" }), h("span", { class: "ball" }, h("span", { class: "face" }, face(m))),
+            h("span", { class: "count-badge" }, h("b", { text: String(kudos.length) }), h("small", { text: kudos.length === 1 ? "kudo" : "kudos" }))),
+          h("div", { class: "who" },
+            h("p", { class: "kicker in", style: "--d:.35", text: `Window ${m.day} · ${fmtDay.format(parse(m.date))}` }),
+            h("h2", { class: "name in", style: "--d:.5", text: m.name }),
+            m.role ? h("p", { class: "role in", style: "--d:.65", text: m.role }) : null,
+            h("p", { class: "tease in", style: "--d:1", text: `What the team says about ${firstName(m.name)} →` }),
+            h("p", { class: "line" + size + (fallback ? " fallback" : ""), text: lineText }),
+            (words.length || emo.length) ? h("div", { class: "chips" },
+              words.map((w) => h("span", { text: w })), emo.map((e) => h("span", { text: e }))) : null)));
+      add(el, 2);
+    });
+
+    // outro
+    add(shell(PALETTES[1], "",
+      h("div", { class: "content center" },
+        h("p", { class: "kicker in", style: "--d:.1", text: "That's a wrap" }),
+        h("p", { class: "big in", style: "--d:.25" }, "The tree is ", h("span", { class: "accent", text: "full" }), "."),
+        h("p", { class: "small in", style: "--d:.45;margin-top:14px", text: "Thank you for every single kudo. Merry Christmas! 🎄" }),
+        h("div", { class: "tree-grid" }, S.members.map((m, i) => h("span", { class: "mini", style: `--i:${i};${ringVars(RINGS[i % RINGS.length])}`, title: m.name }, h("span", {}, face(m))))))));
+
+    const bar = $("progress");
+    bar.replaceChildren(...slides.map(() => h("i")));
+    const fromHash = parseInt(location.hash.slice(1), 10);
+    go(Number.isFinite(fromHash) ? Math.min(Math.max(fromHash - 1, 0), slides.length - 1) : Math.min(idx, slides.length - 1), 0, true);
+  }
+
+  function countUp(el) {
+    const target = Number(el.dataset.count) || 0;
+    const start = performance.now(), dur = 1400;
+    const tick = (t) => {
+      const k = Math.min(1, (t - start) / dur);
+      el.textContent = nf.format(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function go(n, st = 0, force = false) {
+    if (!slides.length) return;
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    const changed = n !== idx || force;
+    if (changed) slides[idx] && slides[idx].el.classList.remove("on");
+    idx = n; step = st;
+    const s = slides[idx];
+    if (s.steps > 1) { s.el.classList.toggle("step0", step === 0); s.el.classList.toggle("step1", step === 1); }
+    if (changed) {
+      // restart the entrance animations
+      s.el.classList.remove("on"); void s.el.offsetWidth; s.el.classList.add("on");
+      s.el.querySelectorAll("[data-count]").forEach(countUp);
+    }
+    [...$("progress").children].forEach((b, i) => { b.className = i < idx ? "done" : i === idx ? "now" : ""; });
+    history.replaceState(null, "", "#" + (idx + 1));
+  }
+  function next() {
+    const s = slides[idx];
+    if (s && step < s.steps - 1) go(idx, step + 1);
+    else if (idx < slides.length - 1) go(idx + 1, 0);
+  }
+  function prev() {
+    if (step > 0) go(idx, step - 1);
+    else if (idx > 0) { const p = slides[idx - 1]; go(idx - 1, p.steps - 1); }
+  }
+
+  // ---------- controls ----------
+  $("tapNext").addEventListener("click", next);
+  $("tapPrev").addEventListener("click", prev);
+  addEventListener("keydown", (e) => {
+    if (!$("editor").hidden || e.target.closest("textarea, input")) return;
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(slides.length - 1);
+    else if (e.key === "f" || e.key === "F") toggleFs();
+  });
+  function toggleFs() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  }
+  $("fsBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleFs(); });
+  document.addEventListener("fullscreenchange", () => { $("fsBtn").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
+  let idleTimer;
+  addEventListener("pointermove", () => { document.body.classList.remove("idle"); clearTimeout(idleTimer); idleTimer = setTimeout(() => document.body.classList.add("idle"), 2500); });
+
+  // ---------- organizer: edit the one-line summaries ----------
+  function openEditor() {
+    const box = $("editor");
+    const rows = S.members.filter((m) => S.revealed[m.id]);
+    const card = h("div", { class: "card", role: "dialog", "aria-modal": "true", "aria-labelledby": "edTitle" });
+    const close = h("button", { class: "btn quiet small", type: "button", text: "Done", onclick: closeEditor });
+    const allBtn = h("button", { class: "btn small", type: "button", text: "✨ Draft the empty ones" });
+    const list = h("ul");
+    const items = rows.map((m) => {
+      const n = S.revealed[m.id].length;
+      const ta = h("textarea", { maxlength: "200", placeholder: n ? "One line that sums up their kudos…" : "No kudos yet", "aria-label": `Line for ${m.name}` });
+      ta.value = m.summary || "";
+      const chars = h("span", { class: "chars" });
+      const save = h("button", { class: "btn quiet small", type: "button", text: "Save" });
+      const ai = h("button", { class: "btn small", type: "button", text: "✨ Draft with AI", disabled: !n });
+      const sync = () => { chars.textContent = `${ta.value.length}/200`; save.disabled = ta.value.trim() === (m.summary || ""); };
+      ta.addEventListener("input", sync);
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try { await api("admin/members/" + encodeURIComponent(m.id), { method: "PATCH", body: { summary: ta.value } }); m.summary = ta.value.trim(); toast(`Saved ${firstName(m.name)}'s line`); }
+        catch (e) { toast(e.message); }
+        sync();
+      });
+      const draft = async () => {
+        ai.disabled = true; ai.textContent = "Writing…";
+        try { const d = await api("admin/summary/" + encodeURIComponent(m.id), { method: "POST" }); ta.value = d.summary; m.summary = d.summary; }
+        catch (e) { toast(e.message); throw e; }
+        finally { ai.disabled = !n; ai.textContent = "✨ Draft with AI"; sync(); }
+      };
+      ai.addEventListener("click", () => draft().catch(() => {}));
+      sync();
+      list.append(h("li", {},
+        h("span", { class: "mini" }, face(m)),
+        h("div", {}, h("strong", { text: m.name }), h("small", { text: `${n} ${n === 1 ? "kudo" : "kudos"}` }), ta,
+          h("div", { class: "row" }, chars, ai, save))));
+      return { m, n, ta, draft };
+    });
+    allBtn.addEventListener("click", async () => {
+      allBtn.disabled = true;
+      let done = 0;
+      for (const it of items) {
+        if (!it.n || it.ta.value.trim()) continue;
+        try { await it.draft(); done++; } catch (e) { if (e.status === 501) break; }
+      }
+      allBtn.disabled = false;
+      if (done) toast(`Drafted ${done} ${done === 1 ? "line" : "lines"}. Read them before the show!`);
+    });
+    card.append(
+      h("header", {},
+        h("h2", { id: "edTitle", text: "The line on each slide" }), allBtn, close,
+        h("p", { text: "Each teammate's slide shows one sentence that sums up their kudos. Write it yourself, or let AI draft it from their kudos and then tweak it. Left empty, the slide shows the words the team used most." })),
+      list);
+    box.replaceChildren(card);
+    box.hidden = false;
+    box.onclick = (e) => { if (e.target === box) closeEditor(); };
+  }
+  function closeEditor() { $("editor").hidden = true; build(); }
+  $("editBtn").addEventListener("click", (e) => { e.stopPropagation(); openEditor(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("editor").hidden) closeEditor(); });
+
+  // ---------- boot ----------
+  function message(title, text) {
+    $("msg").replaceChildren(h("div", {}, h("h1", { text: title }), h("p", { text }), h("a", { class: "btn", href: "/", text: "Back to the calendar" })));
+    $("msg").hidden = false;
+  }
+  (async () => {
+    try {
+      S = await api("state");
+    } catch (e) { message("The show couldn't load", e.message || "Try again in a moment."); return; }
+    let isAdmin = false;
+    if (adminKey) { try { await api("admin/check"); isAdmin = true; } catch {} }
+    $("editBtn").hidden = !isAdmin;
+    NAMES = new Set(S.members.flatMap((m) => m.name.toLowerCase().split(/\s+/)));
+    people = S.members.filter((m) => S.revealed[m.id] && S.revealed[m.id].length);
+    if (!people.length) {
+      message(S.config && S.config.revealed ? "Nothing to show yet" : "The kudos are still wrapped",
+        S.config && S.config.revealed ? "Nobody has kudos yet." : "The show opens once the kudos are unwrapped. Organizers can rehearse earlier: sign in from the Organizer link on the calendar, then come back here.");
+      return;
+    }
+    $("msg").hidden = true;
+    build();
+  })();
+})();
+</script>
+</body>
+</html>

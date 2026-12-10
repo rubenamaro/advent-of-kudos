@@ -299,6 +299,7 @@ textarea:focus, input:focus { border-color: rgba(244, 196, 82, .6); outline: non
 }
 .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(220, 47, 69, .45), inset 0 1px 0 rgba(255, 255, 255, .35); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .btn.gold { background: linear-gradient(180deg, #ffe08a, var(--gold) 55%, var(--gold-deep)); color: #3a2605; box-shadow: 0 6px 18px rgba(244, 196, 82, .3), inset 0 1px 0 rgba(255, 255, 255, .5); }
 .btn.quiet { background: var(--glass-strong); color: var(--ink); box-shadow: inset 0 0 0 1px var(--glass-line); font-weight: 700; }
 .btn.small { padding: 7px 14px; font-size: 13px; }
@@ -662,11 +663,20 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
             <label class="field"><span>First day</span><input type="date" id="cfgStart"></label>
             <label class="field"><span>People per day</span><input type="number" id="cfgPerDay" min="1" max="5" step="1" inputmode="numeric"></label>
             <label class="field"><span>Days off (no windows open), as YYYY-MM-DD separated by commas</span><input type="text" id="cfgDaysOff" placeholder="2026-12-07, 2026-12-08" autocomplete="off"></label>
-            <label class="field"><span>Reveal all kudos on (leave empty to reveal each person's the night after their day)</span><input type="date" id="cfgReveal"></label>
             <label class="field"><span>Time zone (when each day starts and ends)</span><input type="text" id="cfgTz" placeholder="Europe/Madrid" list="tzList" autocomplete="off"></label>
             <datalist id="tzList"><option value="Europe/Madrid"></option><option value="Europe/London"></option><option value="Europe/Lisbon"></option><option value="Europe/Berlin"></option><option value="America/New_York"></option><option value="America/Chicago"></option><option value="America/Los_Angeles"></option><option value="America/Mexico_City"></option><option value="America/Bogota"></option><option value="America/Argentina/Buenos_Aires"></option><option value="Asia/Tokyo"></option><option value="UTC"></option></datalist>
             <div class="form-row"><span class="hint" id="cfgHint">People come out in the order above, starting on this date. Nobody comes out on Saturdays, Sundays or days off.</span><button class="btn quiet" type="submit">Save dates</button></div>
           </form>
+
+          <h3>Unwrap the kudos</h3>
+          <div class="stack">
+            <p class="hint" id="revealHint"></p>
+            <div class="form-row"><span class="hint" id="revealState"></span><button class="btn gold" type="button" id="revealBtn"></button></div>
+            <div class="form-row" style="justify-content:flex-start;gap:8px">
+              <a class="btn quiet small" href="/wrapped" target="_blank" rel="noopener">Open the Wrapped show</a>
+              <a class="btn quiet small" href="/print" target="_blank" rel="noopener">Print kudos cards</a>
+            </div>
+          </div>
 
           <h3>Try another date</h3>
           <div class="stack">
@@ -928,10 +938,10 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     }
     return out;
   }
-  const revealDate = () => (S.config && S.config.revealDate) || "";
-  const revealHint = () => revealDate()
-    ? `Every kudo is unwrapped on ${long(revealDate())}, when we meet in person.`
-    : "Messages are revealed at midnight, when today's photos turn into baubles on the tree.";
+  const isRevealed = () => !!(S.config && S.config.revealed);
+  const revealHint = () => isRevealed()
+    ? "The kudos have been unwrapped: tap any bauble to read them."
+    : "Every kudo stays wrapped until we meet in person and unwrap them all together.";
 
   // The server assigns each person a day; here we only work out past / today / future for display.
   function schedule() {
@@ -1027,8 +1037,8 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     $("treeCaption").textContent = !sched.length
       ? "Baubles appear here as each day ends."
       : hung.length
-        ? (revealDate() && today() < revealDate()
-          ? `Tap a bauble to see who's on the tree. Kudos are unwrapped on ${long(revealDate())}.`
+        ? (!isRevealed()
+          ? "Tap a bauble to see who's on the tree. The kudos are unwrapped together, in person."
           : all ? "The tree is complete. Tap any bauble to read its kudos." : "Tap a bauble to read its kudos.")
         : "The first baubles are hung when the first day ends.";
   }
@@ -1103,19 +1113,15 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
       );
       return;
     }
-    if (revealDate() && today() < revealDate()) {
-      const left = daysBetween(today(), revealDate());
+    if (!isRevealed()) {
       box.append(
-        h("div", { class: "countdown" },
-          h("div", { class: "big-number", text: String(left) }),
-          h("div", { class: "honoree-text" },
-            h("h2", { text: left === 1 ? "sleep until reveal day" : "sleeps until reveal day" }),
-            h("p", { class: "hint", text: `The tree is complete: all ${sched.length} teammates have their bauble. Every kudo is unwrapped on ${long(revealDate())}, when we meet in person.` }))),
+        h("h2", { text: "The tree is complete" }),
+        h("p", { class: "hint", text: `All ${sched.length} teammates have their bauble. Every kudo stays wrapped until we meet in person and unwrap them together.` }),
       );
       return;
     }
     box.append(
-      h("h2", { text: revealDate() && today() === revealDate() ? "It's reveal day!" : "The tree is complete" }),
+      h("h2", { text: "The kudos are unwrapped!" }),
       h("p", { class: "hint", text: `All ${sched.length} teammates have their bauble and every kudo is unwrapped. Tap any bauble to read them. Merry Christmas!` }),
     );
   }
@@ -1214,8 +1220,8 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
   // The catch-up list lives at /missed only, so the main page stays about today.
   const missedPage = location.pathname.replace(/\/+$/, "") === "/missed";
   if (missedPage) { $("today").hidden = true; document.title = "Missed a day? · Advent of Kudos"; }
-  const lateUntil = () => (revealDate() && S.today && S.today < revealDate() ? revealDate() : null);
-  const editNote = () => (lateUntil() ? `you can edit them until ${long(lateUntil())}` : "you can edit them until midnight");
+  const lateOpen = () => !!S.today && !isRevealed();
+  const editNote = () => "you can edit them until they're unwrapped";
 
   function kudoForm(m, key, nameInput) {
     const mine = S.mine[m.id] || null;
@@ -1251,16 +1257,14 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
   function renderCatchup(sched) {
     const panel = $("catchup"), body = $("catchBody");
     const isRealView = !S.preview || S.preview === S.today;
-    const until = lateUntil();
     panel.hidden = !missedPage;
     if (!missedPage) return;
-    const earlier = until && isRealView ? sched.filter((m) => m.date < S.today) : [];
+    const earlier = lateOpen() && isRealView ? sched.filter((m) => m.date < S.today) : [];
     if (!earlier.length) {
       $("catchCount").textContent = "";
       const why = !S.loaded ? "Loading the calendar…"
         : !isRealView ? "You're previewing another date. Catching up only works on the real day."
-        : revealDate() && S.today >= revealDate() ? "Every kudo has been unwrapped, so catching up is closed. Thanks to everyone who wrote!"
-        : !revealDate() ? "Catching up isn't available: kudos are revealed the night after each day."
+        : isRevealed() ? "Every kudo has been unwrapped, so catching up is closed. Thanks to everyone who wrote!"
         : "Nobody's day has passed yet. Come back here if you miss one.";
       body.replaceChildren(h("p", { class: "hint", text: why }));
       return;
@@ -1278,7 +1282,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     const nameInput = nameField("catchName");
     nameInput.addEventListener("input", () => { store.set("aok-name", nameInput.value.trim() || null); syncs.forEach((f) => f()); });
     body.replaceChildren(
-      h("p", { class: "hint", text: `Kudos stay wrapped until ${long(until)}, so there's still time to write to earlier stars. The ones you haven't written to, and those with the fewest kudos, come first.` }),
+      h("p", { class: "hint", text: `Kudos stay wrapped until we unwrap them together, so there's still time to write to earlier stars. The ones you haven't written to, and those with the fewest kudos, come first.` }),
       h("div", { class: "kudos-form" }, h("label", { for: "catchName", text: "From" }), nameInput),
       h("div", { class: "catch-list" }, list.map((m) => {
         const n = countFor(m.id);
@@ -1375,15 +1379,15 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     const body = $("dlgBody");
     const list = S.revealed[id];
     if (!list) {
-      const canLate = missedPage && lateUntil() && m.date < S.today && (!S.preview || S.preview === S.today);
+      const canLate = missedPage && lateOpen() && m.date < S.today && (!S.preview || S.preview === S.today);
       body.replaceChildren(
-        h("p", { class: "note", text: revealDate() ? `${m.name}'s kudos are still wrapped. They're unwrapped on ${long(revealDate())}.` : `${m.name}'s kudos are still wrapped. They're revealed at midnight on their day.` }),
-        canLate ? h("button", { class: "btn", type: "button", text: S.mine[m.id] ? `Edit my kudos for ${firstName(m.name)}` : `Write kudos for ${firstName(m.name)}`, onclick: () => openCatchup(m.id) }) : null,
+        h("p", { class: "note", text: `${m.name}'s kudos are still wrapped. We'll unwrap them together when we meet in person.` }),
+        ...(canLate ? [h("button", { class: "btn", type: "button", text: S.mine[m.id] ? `Edit my kudos for ${firstName(m.name)}` : `Write kudos for ${firstName(m.name)}`, onclick: () => openCatchup(m.id) })] : []),
       );
       return;
     }
     if (!list.length) {
-      body.replaceChildren(h("p", { class: "note", text: `Nobody left kudos for ${m.name} that day.` }));
+      body.replaceChildren(h("p", { class: "note", text: `Nobody left kudos for ${m.name}.` }));
       return;
     }
     body.replaceChildren(
@@ -1465,6 +1469,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
   });
 
   let armedDelete = null;
+  let armedReveal = false;
   function renderAdmin(sched) {
     $("adminPanel").hidden = !(S.canEdit || S.showLogin);
     $("loginForm").hidden = S.canEdit;
@@ -1476,11 +1481,14 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     if (document.activeElement !== $("cfgTz")) $("cfgTz").value = cfg.tz || "";
     if (document.activeElement !== $("cfgPerDay")) $("cfgPerDay").value = cfg.perDay || 1;
     if (document.activeElement !== $("cfgDaysOff")) $("cfgDaysOff").value = (cfg.daysOff || []).join(", ");
-    if (document.activeElement !== $("cfgReveal")) $("cfgReveal").value = cfg.revealDate || "";
     const last = sched.length ? sched[sched.length - 1].date : null;
-    $("cfgHint").textContent = last && cfg.revealDate && last >= cfg.revealDate
-      ? `Heads up: the last window opens on ${long(last)}, which isn't before reveal day (${long(cfg.revealDate)}). Add more people per day or start earlier.`
-      : last
+    $("revealState").textContent = cfg.revealed ? "Unwrapped: everyone can read the kudos." : "Wrapped: only you can read the kudos.";
+    $("revealHint").textContent = cfg.revealed
+      ? "Writing is closed. Wrapping them again hides the kudos and lets people write until you unwrap them once more."
+      : "When you unwrap, everyone can read every kudo on the tree and writing closes. You can prepare the Wrapped show and the printed cards before that: as the organizer you already see everything.";
+    $("revealBtn").textContent = cfg.revealed ? "Wrap them again" : armedReveal ? "Sure? Unwrap for everyone" : "Unwrap all kudos";
+    $("revealBtn").className = cfg.revealed ? "btn quiet" : "btn gold";
+    $("cfgHint").textContent = last
         ? `People come out in the order above. The last window opens on ${long(last)}. Nobody comes out on Saturdays, Sundays or days off.`
         : "People come out in the order above, starting on this date. Nobody comes out on Saturdays, Sundays or days off.";
     $("previewDate").value = S.preview || "";
@@ -1570,11 +1578,27 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     try {
       await api("admin/config", { method: "PUT", admin: true, body: {
         start, tz: $("cfgTz").value.trim(), perDay: Number($("cfgPerDay").value) || 1,
-        daysOff: $("cfgDaysOff").value, revealDate: $("cfgReveal").value,
+        daysOff: $("cfgDaysOff").value,
       } });
       toast("Dates saved");
       await refresh();
     } catch (err) { toast(err.message || "Couldn't save the dates."); }
+  });
+
+  $("revealBtn").addEventListener("click", async () => {
+    const next = !(S.config && S.config.revealed);
+    if (next && !armedReveal) {
+      armedReveal = true;
+      $("revealBtn").textContent = "Sure? Unwrap for everyone";
+      setTimeout(() => { armedReveal = false; render(); }, 4000);
+      return;
+    }
+    armedReveal = false;
+    try {
+      await api("admin/reveal", { method: "PUT", admin: true, body: { revealed: next } });
+      toast(next ? "Unwrapped! Everyone can read the kudos now 🎁" : "Wrapped again");
+      await refresh();
+    } catch (err) { toast(err.message || "Couldn't change that."); }
   });
 
   $("previewDate").addEventListener("change", (e) => {
