@@ -503,9 +503,10 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
             d.themes && d.themes.length ? h("span", { class: "picks-label", text: "What their kudos keep saying: " + d.themes.join(" · ") }) : "",
             h("span", { class: "picks-label", text: "Pick one, then tweak it and save:" }),
             ...d.options.map((o) => h("button", { class: "pick", type: "button", text: o, onclick: () => { ta.value = o; sync(); ta.focus(); } })));
-          picks.append(h("span", { class: "picks-by", text: d.by === "claude"
-            ? "Written by Claude."
-            : "Written by Cloudflare's free AI. For much better lines, add an ANTHROPIC_API_KEY secret in Cloudflare." }));
+          const byText = d.by === "claude" ? "Written by Claude."
+            : d.by === "openai" ? `Written by OpenAI (${d.model}).`
+            : "Written by Cloudflare's free AI. For much better lines, add an ANTHROPIC_API_KEY secret in Cloudflare.";
+          picks.append(h("span", { class: "picks-by", text: byText + (d.failed ? " Skipped: " + d.failed.join(" · ") : "") }));
           picks.hidden = false;
           if (autoSave || !ta.value.trim()) { ta.value = d.options[0]; }
           if (autoSave) await saveLine(ta.value);

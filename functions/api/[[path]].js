@@ -7,8 +7,10 @@
 //                   then signed with the verified email instead of a browser token.
 //   ANTHROPIC_API_KEY  secret (optional, recommended): Claude drafts the one-line summary
 //                   of each person's kudos for the Wrapped slides.
-//   AI              Workers AI binding (optional): free fallback for the same drafts.
-//                   Without either, the organizer types the lines.
+//   OPENAI_API_KEY  secret (optional): OpenAI drafts them when Claude isn't set or fails.
+//   OPENAI_MODEL    variable (optional): OpenAI model to use, default gpt-4.1.
+//   AI              Workers AI binding (optional): free last resort for the same drafts.
+//                   Without any of them, the organizer types the lines.
 
 
 const MAX_TEXT = 500;
@@ -350,8 +352,8 @@ function kudosLanguage(texts) {
 const cleanLine = (s) => cleanText(String(s || "").replace(/\s+/g, " ").replace(/^["'“”«\s]+|["'“”»\s]+$/g, ""), MAX_SUMMARY);
 
 async function draftSummary(env, id) {
-  if (!env.ANTHROPIC_API_KEY && !env.AI) {
-    return fail("No AI is connected. Add an ANTHROPIC_API_KEY secret (best) or a Workers AI binding named AI in the Pages settings, or write the line yourself.", 501);
+  if (!env.ANTHROPIC_API_KEY && !env.OPENAI_API_KEY && !env.AI) {
+    return fail("No AI is connected. Add an ANTHROPIC_API_KEY secret (best), an OPENAI_API_KEY secret or a Workers AI binding named AI in the Pages settings, or write the line yourself.", 501);
   }
   const member = await env.DB.prepare("SELECT id, name, role FROM members WHERE id = ?").bind(id).first();
   if (!member) return fail("That person isn't on the calendar.", 404);
@@ -365,19 +367,25 @@ async function draftSummary(env, id) {
     ...results.map((r) => `<kudo>${r.text}</kudo>`),
   ].filter(Boolean).join("\n");
 
-  let options;
-  try {
-    options = env.ANTHROPIC_API_KEY ? await draftWithClaude(env, prompt) : await draftWithWorkersAI(env, prompt);
-  } catch (err) {
-    console.error(err);
-    return fail(err && err.userMessage ? err.userMessage : "The AI couldn't write the lines right now. Try again, or write it yourself.", 502);
+  // Try each connected AI in order of quality; fall through to the next one when one fails.
+  const chain = [
+    env.ANTHROPIC_API_KEY && ["claude", draftWithClaude],
+    env.OPENAI_API_KEY && ["openai", draftWithOpenAI],
+    env.AI && ["workers-ai", draftWithWorkersAI],
+  ].filter(Boolean);
+  let options, by;
+  const failures = [];
+  for (const [name, fn] of chain) {
+    try { options = await fn(env, prompt); by = name; break; }
+    catch (err) { console.error(name, err); failures.push(err && err.userMessage ? err.userMessage : `${name}: ${err && err.message}`); }
   }
+  if (!by) return fail(failures.join(" · ") || "The AI couldn't write the lines right now. Try again, or write it yourself.", 502);
   let themes = [];
   if (options && !Array.isArray(options)) { themes = Array.isArray(options.themes) ? options.themes : []; options = options.options || []; }
   options = [...new Set(options.map(cleanLine).filter(Boolean))].slice(0, 3);
   if (!options.length) return fail("The AI came back empty. Try again, or write it yourself.", 502);
   themes = themes.map((t) => cleanText(String(t || ""), 60)).filter(Boolean).slice(0, 4);
-  return json({ ok: true, options, themes, by: env.ANTHROPIC_API_KEY ? "claude" : "workers-ai" });
+  return json({ ok: true, options, themes, by, model: by === "openai" ? openaiModel(env) : undefined, failed: failures.length ? failures : undefined });
 }
 
 // Plain HTTP on purpose: the Anthropic SDK pulls in node:buffer, which Pages Functions
@@ -416,6 +424,34 @@ async function draftWithClaude(env, prompt) {
   if (res.stop_reason === "refusal") throw Object.assign(new Error("refusal"), { userMessage: "Claude declined to write this one. Write it yourself." });
   const text = (res.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   return JSON.parse(text);
+}
+
+const openaiModel = (env) => String(env.OPENAI_MODEL || "gpt-4.1").trim();
+
+async function draftWithOpenAI(env, prompt) {
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + String(env.OPENAI_API_KEY).trim().replace(/^["']|["']$/g, ""),
+    },
+    body: JSON.stringify({
+      model: openaiModel(env),
+      max_completion_tokens: 2000,
+      response_format: { type: "json_schema", json_schema: { name: "kudos_lines", strict: true, schema: SUMMARY_SCHEMA } },
+      messages: [{ role: "system", content: SUMMARY_SYSTEM }, { role: "user", content: prompt }],
+    }),
+  });
+  if (!r.ok) {
+    let reason = "";
+    try { const e = (await r.json()).error || {}; reason = [e.code || e.type, e.message].filter(Boolean).join(": "); } catch {}
+    reason = cleanText(reason, 240);
+    throw Object.assign(new Error("openai " + r.status), { userMessage: `OpenAI couldn't write the lines.${reason ? ` OpenAI said (${r.status}): ${reason}` : ` (HTTP ${r.status})`}` });
+  }
+  const res = await r.json();
+  const msg = res.choices && res.choices[0] && res.choices[0].message;
+  if (!msg || msg.refusal) throw Object.assign(new Error("openai refusal"), { userMessage: "OpenAI declined to write this one. Write it yourself." });
+  return JSON.parse(msg.content);
 }
 
 async function draftWithWorkersAI(env, prompt) {
