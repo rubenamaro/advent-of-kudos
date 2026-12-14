@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Yeseva+One&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&family=DM+Mono:wght@500&display=swap">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Yeseva+One&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&family=DM+Mono:wght@500&display=swap">
 <style>
 /* A full-screen story: bold flat colour fields, giant type and shapes that move, one slide per teammate. */
 :root {
@@ -174,6 +174,32 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
 .editor .row .chars { margin-right: auto; color: #b9c4dc; font: 500 12px/1 var(--f-mono); }
 .toast { position: fixed; z-index: 9; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #fbf5e8; color: #2a1d14; padding: 12px 18px; border-radius: 12px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100vw - 32px); }
 
+/* ---------- still mode: one frozen 1920×1080 frame per slide, for the export ---------- */
+body.still .progress, body.still .top, body.still .tap, body.still .msg, body.still .hint-start { display: none !important; }
+body.still *, body.still *::before, body.still *::after { animation: none !important; transition: none !important; }
+body.still .in, body.still .pop, body.still .tree-grid .mini { opacity: 1; transform: none; }
+
+/* ---------- exporter ---------- */
+.exporter .card { width: min(900px, 100%); }
+.exporter .body { padding: 8px 22px 22px; display: grid; gap: 18px; }
+.exporter h3 { margin: 0 0 8px; font: 800 15px/1.2 var(--f-body); color: #f4c452; }
+.exporter p, .exporter li { color: #d6deef; font-size: 14px; line-height: 1.5; }
+.exporter ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.exporter .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 14px; }
+.exporter select { font: inherit; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: #10244f; color: #fff; padding: 5px 8px; }
+.exporter .who-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.exporter .who-list label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: 14px; }
+.exporter .who-list .mini { width: 28px; height: 28px; flex: none; border-radius: 50%; overflow: hidden; background: #16306b; display: grid; place-items: center; font: 800 11px/1 var(--f-big); }
+.exporter .who-list .mini img { width: 100%; height: 100%; object-fit: cover; }
+.exporter .who-list span.n { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exporter .decks { display: grid; gap: 10px; }
+.exporter .deck { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(244,196,82,.3); background: rgba(244,196,82,.06); }
+.exporter .deck div { flex: 1 1 360px; }
+.exporter .deck strong { display: block; font-size: 15px; }
+.exporter .deck small { color: #b9c4dc; font-size: 13px; line-height: 1.45; }
+.exporter .status { min-height: 1.4em; font: 500 13px/1.4 var(--f-mono); color: #f4c452; }
+.exporter audio { width: 100%; margin-top: 6px; }
+
 @media (max-width: 760px) {
   .person { grid-template-columns: 1fr; gap: 18px; text-align: center; }
   .bauble { width: min(58vw, 34vh); }
@@ -193,6 +219,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
   <span class="tag">Advent of Kudos</span>
   <span class="tools">
     <button class="chip-btn" type="button" id="editBtn" hidden>Edit the lines</button>
+    <button class="chip-btn" type="button" id="exportBtn" hidden>Export for Google Slides</button>
     <button class="chip-btn" type="button" id="fsBtn">Full screen</button>
   </span>
 </div>
@@ -200,6 +227,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
 <button class="tap next" type="button" id="tapNext" aria-label="Next slide"></button>
 <div class="msg" id="msg"><div><h1>Unwrapping…</h1><p>Loading the kudos.</p></div></div>
 <div class="editor" id="editor" hidden></div>
+<div class="editor exporter" id="exporter" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -294,7 +322,9 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
   const adminKey = store.get("aok-admin");
   let S = null;          // /api/state
   let people = [];       // members with kudos, in calendar order
-  let slides = [];       // { el, steps }
+  let slides = [];       // { el, steps, kind, id }
+  const STILL = new URLSearchParams(location.search).has("still");
+  if (STILL) document.body.classList.add("still");
   let idx = 0, step = 0;
 
   async function api(path, opts = {}) {
@@ -317,7 +347,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
     const stage = $("stage");
     stage.replaceChildren();
     slides = [];
-    const add = (el, steps = 1) => { stage.append(el); slides.push({ el, steps }); };
+    const add = (el, steps = 1, kind = "", id = null) => { stage.append(el); slides.push({ el, steps, kind, id }); };
     const all = people.flatMap((m) => S.revealed[m.id].map((k) => k.text));
     const totalKudos = all.length;
     const year = S.today.slice(0, 4);
@@ -330,7 +360,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
         h("div", { class: "meta in", style: "--d:.55" },
           h("span", { class: "pill", text: `🎄 ${people.length} teammates` }),
           h("span", { class: "pill", text: `🎁 ${nf.format(totalKudos)} kudos` })),
-        h("p", { class: "hint-start in", style: "--d:.9", text: "Press → or tap to start" }))));
+        h("p", { class: "hint-start in", style: "--d:.9", text: "Press → or tap to start" }))), 1, "cover");
 
     // 2 · total kudos
     const words = wordCount(all);
@@ -339,7 +369,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
         h("p", { class: "kicker in", style: "--d:.1", text: "This December, the team wrote" }),
         h("div", { class: "counter pop", style: "--d:.3", "data-count": String(totalKudos), text: "0" }),
         h("p", { class: "big in", style: "--d:.6", text: totalKudos === 1 ? "kudo" : "kudos" }),
-        h("p", { class: "small in", style: "--d:.9;margin-top:18px", text: `That's ${nf.format(words)} words of thanks, about ${Math.max(1, Math.round(words / 220))} minutes of reading.` }))));
+        h("p", { class: "small in", style: "--d:.9;margin-top:18px", text: `That's ${nf.format(words)} words of thanks, about ${Math.max(1, Math.round(words / 220))} minutes of reading.` }))), 1, "total");
 
     // 3 · emoji + words
     const em = topEmoji(all);
@@ -352,7 +382,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
             h("div", { class: "emoji-giant pop", style: "--d:.25", text: em[0][0] }),
             h("p", { class: "mid in", style: "--d:.5", text: `used ${em[0][1]} ${em[0][1] === 1 ? "time" : "times"}` }),
           ] : h("p", { class: "kicker in", style: "--d:.1", text: "The words you used most" }),
-          tw.length ? h("div", { class: "wordcloud in", style: "--d:.75" }, tw.map(([w]) => h("span", { text: w }))) : null)));
+          tw.length ? h("div", { class: "wordcloud in", style: "--d:.75" }, tw.map(([w]) => h("span", { text: w }))) : null)), 1, "emoji");
     }
 
     // 4 · intro to the people
@@ -360,7 +390,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
       h("div", { class: "content center" },
         h("p", { class: "kicker in", style: "--d:.1", text: "And now" }),
         h("p", { class: "mega in", style: "--d:.25" }, "Meet the ", h("span", { class: "accent xmas", text: "stars" })),
-        h("p", { class: "small in", style: "--d:.6;margin-top:22px", text: "One bauble at a time. Here's what the team had to say." }))));
+        h("p", { class: "small in", style: "--d:.6;margin-top:22px", text: "One bauble at a time. Here's what the team had to say." }))), 1, "meet");
 
     // people
     people.forEach((m, i) => {
@@ -389,7 +419,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
             h("p", { class: "line" + size + (fallback ? " fallback" : ""), text: lineText }),
             (words.length || emo.length) ? h("div", { class: "chips" },
               words.map((w) => h("span", { text: w })), emo.map((e) => h("span", { text: e }))) : null)));
-      add(el, 2);
+      add(el, 2, "person", m.id);
     });
 
     // outro
@@ -398,7 +428,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
         h("p", { class: "kicker in", style: "--d:.1", text: "That's a wrap" }),
         h("p", { class: "big in", style: "--d:.25" }, "The tree is ", h("span", { class: "accent", text: "full" }), "."),
         h("p", { class: "small in", style: "--d:.45;margin-top:14px", text: "Thank you for every single kudo. Merry Christmas! 🎄" }),
-        h("div", { class: "tree-grid" }, S.members.map((m, i) => h("span", { class: "mini", style: `--i:${i};${ringVars(RINGS[i % RINGS.length])}`, title: m.name }, h("span", {}, face(m))))))));
+        h("div", { class: "tree-grid" }, S.members.map((m, i) => h("span", { class: "mini", style: `--i:${i};${ringVars(RINGS[i % RINGS.length])}`, title: m.name }, h("span", {}, face(m))))))), 1, "outro");
 
     const bar = $("progress");
     bar.replaceChildren(...slides.map(() => h("i")));
@@ -428,7 +458,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
     if (changed) {
       // restart the entrance animations
       s.el.classList.remove("on"); void s.el.offsetWidth; s.el.classList.add("on");
-      s.el.querySelectorAll("[data-count]").forEach(countUp);
+      s.el.querySelectorAll("[data-count]").forEach((c) => { if (STILL) c.textContent = nf.format(Number(c.dataset.count) || 0); else countUp(c); });
     }
     [...$("progress").children].forEach((b, i) => { b.className = i < idx ? "done" : i === idx ? "now" : ""; });
     history.replaceState(null, "", "#" + (idx + 1));
@@ -450,7 +480,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
   $("tapPrev").addEventListener("click", (e) => { e.currentTarget.blur(); prev(); });
   ["tapNext", "tapPrev"].forEach((id) => { $(id).tabIndex = -1; $(id).addEventListener("mousedown", (e) => e.preventDefault()); });
   addEventListener("keydown", (e) => {
-    if (!$("editor").hidden || e.target.closest("textarea, input")) return;
+    if (!$("editor").hidden || !$("exporter").hidden || e.target.closest("textarea, input, select")) return;
     if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
     else if (e.key === "Home") go(0);
@@ -549,6 +579,193 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
   $("editBtn").addEventListener("click", (e) => { e.stopPropagation(); openEditor(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("editor").hidden) closeEditor(); });
 
+  // ---------- export to Google Slides ----------
+  // Still mode (/wrapped?still, loaded in a hidden 1920×1080 iframe) freezes each slide in
+  // its final state and turns it into a JPEG. The exporter puts those images into one
+  // .pptx per presentation; Google Slides imports them with File → Import slides.
+  function loadScript(src) {
+    return new Promise((ok, ko) => { const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = () => ko(new Error("Couldn't load " + src)); document.head.append(el); });
+  }
+  function startStill() {
+    let fontCss = null;
+    const ready = loadScript("/vendor/html-to-image-1.11.13.js").then(() => document.fonts.ready);
+    window.stillApi = {
+      ready,
+      slides: slides.map((s) => ({ kind: s.kind, id: s.id, steps: s.steps })),
+      async render(i, st) {
+        await ready;
+        go(i, st, true);
+        const el = slides[i].el;
+        await Promise.all([...el.querySelectorAll("img")].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))));
+        await document.fonts.ready;
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        if (fontCss === null) { try { fontCss = await htmlToImage.getFontEmbedCSS($("stage")); } catch { fontCss = ""; } }
+        return htmlToImage.toJpeg(el, { width: innerWidth, height: innerHeight, canvasWidth: 1920, canvasHeight: 1080, pixelRatio: 1, quality: 0.92, fontEmbedCSS: fontCss || undefined, backgroundColor: getComputedStyle(el).backgroundColor });
+      },
+    };
+  }
+
+  const MUSIC = "/audio/kudos-wrapped-jingle.mp3";
+  let frame = null, frameReady = null, shots = new Map();
+  function stillFrame() {
+    if (frameReady) return frameReady;
+    frame = h("iframe", { src: "/wrapped?still", title: "Export renderer", "aria-hidden": "true", tabindex: "-1",
+      style: "position:fixed;left:0;top:0;width:1920px;height:1080px;border:0;transform:scale(.02);transform-origin:0 0;opacity:.01;pointer-events:none;z-index:-1" });
+    document.body.append(frame);
+    frameReady = new Promise((ok, ko) => {
+      const t0 = Date.now();
+      const wait = () => {
+        let api = null;
+        try { api = frame.contentWindow && frame.contentWindow.stillApi; }
+        catch { return ko(new Error("The slide renderer was blocked. Reload the page and try again.")); }
+        if (api) return api.ready.then(() => ok(api), ko);
+        if (Date.now() - t0 > 30000) return ko(new Error("The slide renderer didn't start. Reload the page and try again."));
+        setTimeout(wait, 200);
+      };
+      wait();
+    });
+    frameReady.catch(() => { frameReady = null; frame.remove(); });
+    return frameReady;
+  }
+
+  function openExporter() {
+    const box = $("exporter");
+    const plan = { per: 2, two: true, outro: true, deckOf: new Map() };
+    const assign = () => people.forEach((m, i) => plan.deckOf.set(m.id, Math.floor(i / plan.per) + 1));
+    assign();
+    const status = h("p", { class: "status", role: "status" });
+    const decksBox = h("div", { class: "decks" });
+    const whoList = h("div", { class: "who-list" });
+    const maxDecks = people.length;
+
+    const decks = () => {
+      const n = Math.max(...plan.deckOf.values());
+      const out = [];
+      for (let d = 1; d <= n; d++) {
+        const who = people.filter((m) => plan.deckOf.get(m.id) === d);
+        if (!who.length) continue;
+        out.push({ who });
+      }
+      return out.map((dk, i) => ({ ...dk, n: i + 1, first: i === 0, last: i === out.length - 1 }));
+    };
+    const deckSlides = (dk, info) => {
+      const list = [];
+      const at = (kind, id = null) => info.findIndex((s) => s.kind === kind && s.id === id);
+      const push = (i, st, label, note) => { if (i >= 0) list.push({ i, st, label, note }); };
+      push(at("cover"), 0, "Cover", "Kudos Wrapped: the main screen. Add the music here (see the export panel).");
+      if (dk.first) {
+        push(at("total"), 0, "Total kudos", "How many kudos the team wrote.");
+        push(at("emoji"), 0, "Favourite emoji", "The team's favourite emoji and most-used words.");
+        push(at("meet"), 0, "Meet the stars", "Introduce the people.");
+      }
+      for (const m of dk.who) {
+        const i = at("person", m.id);
+        const note = `${m.name}${m.summary ? ": " + m.summary : ""}`;
+        if (plan.two) push(i, 0, firstName(m.name), note + " (photo first, then the line on the next slide)");
+        push(i, 1, firstName(m.name) + (plan.two ? " + line" : ""), note);
+      }
+      if (dk.last && plan.outro) push(at("outro"), 0, "That's a wrap", "Closing slide. Merry Christmas!");
+      return list;
+    };
+    const describe = (dk) => {
+      const names = dk.who.map((m) => firstName(m.name));
+      const parts = ["Cover"].concat(dk.first ? ["Total kudos", "Emoji", "Meet the stars"] : [], names, dk.last && plan.outro ? ["Closing"] : []);
+      const count = 1 + (dk.first ? 3 : 0) + dk.who.length * (plan.two ? 2 : 1) + (dk.last && plan.outro ? 1 : 0);
+      return { title: `Presentation ${dk.n}: ${joinList(names)}`, sub: `${parts.join(" · ")} (about ${count} slides)` };
+    };
+
+    async function download(dk, btn) {
+      const all = [...decksBox.querySelectorAll("button")];
+      all.forEach((b) => (b.disabled = true));
+      try {
+        status.textContent = "Preparing the slide renderer…";
+        const [api] = await Promise.all([stillFrame(), window.PptxGenJS ? null : loadScript("/vendor/pptxgen-4.0.1.bundle.js")]);
+        const list = deckSlides(dk, api.slides);
+        const pptx = new PptxGenJS();
+        pptx.layout = "LAYOUT_16x9";
+        pptx.title = `Kudos Wrapped · Presentation ${dk.n}`;
+        for (let k = 0; k < list.length; k++) {
+          const { i, st, label, note } = list[k];
+          status.textContent = `Rendering slide ${k + 1} of ${list.length}: ${label}…`;
+          const key = i + ":" + st;
+          if (!shots.has(key)) shots.set(key, await api.render(i, st));
+          const slide = pptx.addSlide();
+          slide.addImage({ data: shots.get(key), x: 0, y: 0, w: 10, h: 5.625, altText: label });
+          slide.addNotes(note);
+        }
+        status.textContent = "Building the file…";
+        const names = dk.who.map((m) => firstName(m.name)).join(", ");
+        await pptx.writeFile({ fileName: `Kudos Wrapped ${dk.n} - ${names}.pptx` });
+        status.textContent = `Downloaded presentation ${dk.n} (${list.length} slides).`;
+        btn.textContent = "Download again";
+      } catch (e) {
+        console.error(e);
+        status.textContent = "Couldn't export: " + (e.message || e);
+      } finally { all.forEach((b) => (b.disabled = false)); }
+    }
+
+    const draw = () => {
+      whoList.replaceChildren(...people.map((m) => {
+        const sel = h("select", { "aria-label": `Presentation for ${m.name}` },
+          Array.from({ length: maxDecks }, (_, k) => h("option", { value: String(k + 1), text: `Pres. ${k + 1}` })));
+        sel.value = String(plan.deckOf.get(m.id));
+        sel.addEventListener("change", () => { plan.deckOf.set(m.id, Number(sel.value)); draw(); });
+        return h("label", {}, h("span", { class: "mini" }, face(m)), h("span", { class: "n", text: m.name }), sel);
+      }));
+      decksBox.replaceChildren(...decks().map((dk) => {
+        const d = describe(dk);
+        const btn = h("button", { class: "btn small", type: "button", text: "⬇ Download .pptx" });
+        btn.addEventListener("click", () => download(dk, btn));
+        return h("div", { class: "deck" }, h("div", {}, h("strong", { text: d.title }), h("small", { text: d.sub })), btn);
+      }));
+    };
+
+    const perSel = h("select", { "aria-label": "People per presentation" }, [1, 2, 3, 4].map((n) => h("option", { value: String(n), text: String(n) })));
+    perSel.value = String(plan.per);
+    perSel.addEventListener("change", () => { plan.per = Number(perSel.value); assign(); draw(); });
+    const two = h("input", { type: "checkbox", checked: true });
+    two.addEventListener("change", () => { plan.two = two.checked; draw(); });
+    const outro = h("input", { type: "checkbox", checked: true });
+    outro.addEventListener("change", () => { plan.outro = outro.checked; draw(); });
+
+    const card = h("div", { class: "card", role: "dialog", "aria-modal": "true", "aria-labelledby": "exTitle" },
+      h("header", {},
+        h("h2", { id: "exTitle", text: "Export for Google Slides" }),
+        h("button", { class: "btn quiet small", type: "button", text: "Done", onclick: () => { box.hidden = true; } }),
+        h("p", { text: "Split the show into several presentations. The first one opens with the cover and the team stats, and every other one starts with the cover too. Each slide is exported as a full-screen image, ready to import." })),
+      h("div", { class: "body" },
+        h("section", {},
+          h("h3", { text: "1 · Who goes in each presentation" }),
+          h("div", { class: "opts" },
+            h("label", {}, "People per presentation ", perSel),
+            h("label", {}, two, " Two slides per person (photo first, then their line)"),
+            h("label", {}, outro, " Closing slide at the end of the last one")),
+          h("p", { text: "Change anyone's presentation below if you want a different split." }),
+          whoList),
+        h("section", {}, h("h3", { text: "2 · Download" }), decksBox, status),
+        h("section", {},
+          h("h3", { text: "3 · Bring them into Google Slides" }),
+          h("ol", {},
+            h("li", { text: "Open your Google Slides presentation and go to File → Import slides → Upload." }),
+            h("li", { text: "Choose the .pptx you downloaded, click “All” and then “Import slides”. Untick “Keep original theme” if you'd rather not bring the theme in." }),
+            h("li", { text: "Drag the imported slides to where you want them. The speaker notes carry each person's line." }))),
+        h("section", {},
+          h("h3", { text: "4 · The music" }),
+          h("p", { text: "An original Christmas-pop loop made for the show (about 1 minute, loops seamlessly), the same one for every presentation." }),
+          h("audio", { controls: true, preload: "none", src: MUSIC }),
+          h("p", {}, h("a", { class: "btn small", href: MUSIC, download: "Kudos Wrapped - music.mp3", text: "⬇ Download the music (MP3)" })),
+          h("ol", {},
+            h("li", { text: "Upload the MP3 to Google Drive. Share it with “Anyone with the link” or with the people who will present, or they won't hear it." }),
+            h("li", { text: "In each presentation, go to the cover slide and use Insert → Audio, then pick the MP3." }),
+            h("li", { text: "In the audio's Format options, set Start playing to “Automatically”, untick “Stop on slide change” so it keeps playing, and tick “Loop audio” and “Hide icon when presenting”." })))));
+    draw();
+    box.replaceChildren(card);
+    box.hidden = false;
+    box.onclick = (e) => { if (e.target === box) box.hidden = true; };
+  }
+  $("exportBtn").addEventListener("click", (e) => { e.stopPropagation(); openExporter(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("exporter").hidden) $("exporter").hidden = true; });
+
   // ---------- boot ----------
   function message(title, text) {
     $("msg").replaceChildren(h("div", {}, h("h1", { text: title }), h("p", { text }), h("a", { class: "btn", href: "/", text: "Back to the calendar" })));
@@ -561,6 +778,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
     let isAdmin = false;
     if (adminKey) { try { await api("admin/check"); isAdmin = true; } catch {} }
     $("editBtn").hidden = !isAdmin;
+    $("exportBtn").hidden = !isAdmin;
     NAMES = new Set(S.members.flatMap((m) => m.name.toLowerCase().split(/\s+/)));
     people = S.members.filter((m) => S.revealed[m.id] && S.revealed[m.id].length);
     if (!people.length) {
@@ -570,6 +788,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
     }
     $("msg").hidden = true;
     build();
+    if (STILL) startStill();
   })();
 })();
 </script>
