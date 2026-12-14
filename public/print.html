@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nice List Certificates · Advent of Kudos</title>
+<title>Christmas Cards · Advent of Kudos</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,7 +46,7 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
 .msg { max-width: 560px; margin: 12vh auto; padding: 28px; border-radius: 18px; background: rgba(255, 255, 255, .06); color: #f7f1e3; text-align: center; border: 1px solid rgba(255, 255, 255, .12); }
 .msg h2 { font: 400 30px/1.2 var(--f-fun); color: #ffd25e; margin: 0 0 10px; }
 .msg p { color: #b9c4dc; line-height: 1.55; margin: 0 0 18px; }
-.sheets { display: grid; justify-content: center; gap: 28px; padding: 28px 16px 60px; }
+.sheets { display: grid; justify-content: center; gap: 44px; padding: 40px 16px 60px; }
 
 /* ---------- the certificate ---------- */
 .sheet {
@@ -126,6 +126,72 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
 .seal em { display: block; font: 500 6.5pt/1.4 var(--f-mono); font-style: normal; color: var(--ink-soft); letter-spacing: .1em; text-transform: uppercase; margin-top: 1mm; }
 .fine { margin: 3mm 0 0; text-align: center; font: 600 7.5pt/1.4 var(--f-ui); color: var(--ink-soft); font-style: italic; position: relative; z-index: 1; }
 
+/* ---------- folding card: A4 landscape, folded in half to A5 ---------- */
+.howto { max-width: 900px; margin: 18px auto 0; padding: 12px 16px; border-radius: 14px; background: rgba(255, 210, 94, .12); border: 1px solid rgba(255, 210, 94, .35); color: #f7f1e3; font: 600 14px/1.5 var(--f-ui); }
+.howto b { color: #ffd25e; }
+.sheet.card { position: relative; width: 297mm; height: 210mm; padding: 6mm; display: grid; grid-template-columns: 1fr 1fr; background: var(--paper); box-shadow: 0 30px 60px rgba(0, 0, 0, .45); }
+.sheet.card::after { content: none; }
+.card .label { font: 500 7pt/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 1.5mm; }
+.card .side-label { position: absolute; top: -9mm; left: 0; font: 800 12px/1 var(--f-ui); color: #b9c4dc; }
+.panel { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 12mm 12mm 10mm; min-width: 0; }
+.fold { position: absolute; left: 50%; width: 0; height: 7mm; border-left: .35mm dashed rgba(43, 26, 18, .45); z-index: 3; }
+.fold.t { top: 0; } .fold.b { bottom: 0; }
+
+/* back cover */
+.back { align-items: center; justify-content: center; text-align: center; gap: 6mm;
+  background: radial-gradient(circle, rgba(31, 122, 74, .08) 1.1mm, transparent 1.3mm) 0 0 / 11mm 11mm, var(--paper); }
+.postmark { width: 40mm; height: 40mm; border-radius: 50%; border: .8mm solid var(--red); color: var(--red); display: grid; place-content: center; transform: rotate(-12deg); box-shadow: inset 0 0 0 1.4mm var(--paper), inset 0 0 0 1.8mm var(--red); }
+.postmark b { font: 400 14pt/1 var(--f-fun); }
+.postmark small { font: 500 6.5pt/1.4 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; }
+.back .brand { font: 400 22pt/1 var(--f-fun); color: var(--red); }
+.back .brand span { color: var(--green); }
+.back p { margin: 0; max-width: 92mm; font: 700 13pt/1.3 var(--f-hand); color: var(--ink-soft); }
+.back .tiny { font: 600 7pt/1.4 var(--f-ui); font-style: italic; color: var(--ink-soft); }
+.barcode { width: 46mm; height: 12mm; background: repeating-linear-gradient(90deg, var(--ink) 0 .5mm, transparent .5mm 1.1mm, var(--ink) 1.1mm 1.4mm, transparent 1.4mm 2.3mm, var(--ink) 2.3mm 3.3mm, transparent 3.3mm 3.8mm); opacity: .85; }
+
+/* front cover: a wrapped present */
+.front { background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, .22) 1.2mm, transparent 1.5mm) 0 0 / 16mm 16mm,
+    radial-gradient(circle at 70% 75%, rgba(255, 255, 255, .14) .9mm, transparent 1.2mm) 0 0 / 12mm 12mm,
+    linear-gradient(160deg, #e2364a, #b81f32);
+  color: #fff; align-items: center; justify-content: center; text-align: center; padding: 12mm; }
+.front .ribbon-v, .front .ribbon-h { position: absolute; background: linear-gradient(90deg, #c8901f, #ffe08a 50%, #c8901f); box-shadow: 0 0 0 .6mm rgba(0, 0, 0, .08); }
+.front .ribbon-v { top: 0; bottom: 0; left: 50%; width: 14mm; transform: translateX(-50%); }
+.front .ribbon-h { left: 0; right: 0; top: 34%; height: 14mm; transform: translateY(-50%); background: linear-gradient(180deg, #c8901f, #ffe08a 50%, #c8901f); }
+.front .bow { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -62%); font-size: 34mm; line-height: 1; filter: drop-shadow(0 1.5mm 1.5mm rgba(0, 0, 0, .25)); }
+.front .hello { position: relative; z-index: 1; margin-top: 46mm; }
+.front .merry { font: 400 30pt/.95 var(--f-fun); text-shadow: 0 1mm 0 #8f1424, 0 2mm 0 rgba(0, 0, 0, .15); margin: 0; }
+.front .merry span { display: block; color: #ffe08a; overflow-wrap: anywhere; -webkit-text-stroke: 1.2mm #8f1424; paint-order: stroke fill; }
+.giftag { position: relative; z-index: 1; display: inline-grid; grid-template-columns: auto 1fr; gap: 4mm; align-items: center; margin-top: 7mm; padding: 4mm 6mm 4mm 9mm; background: var(--paper); color: var(--ink); border-radius: 2mm 9mm 9mm 2mm; transform: rotate(-3deg); box-shadow: 0 1.6mm 3mm rgba(0, 0, 0, .25); text-align: left; }
+.giftag::before { content: ""; position: absolute; left: 3mm; top: 50%; width: 3mm; height: 3mm; border-radius: 50%; transform: translateY(-50%); background: #b81f32; box-shadow: inset 0 0 0 .6mm var(--paper); }
+.giftag .ph { width: 20mm; height: 20mm; border-radius: 50%; overflow: hidden; background: var(--green-deep); display: grid; place-items: center; box-shadow: 0 0 0 .8mm var(--gold); }
+.giftag .ph img { width: 100%; height: 100%; object-fit: cover; }
+.giftag .ph .initials { font: 400 9mm/1 var(--f-fun); color: #fff; }
+.giftag b { display: block; font: 700 15pt/1.1 var(--f-hand); }
+.giftag small { display: block; font: 700 11pt/1.2 var(--f-hand); color: var(--ink-soft); }
+.front .openme { position: relative; z-index: 1; margin: 6mm 0 0; font: 700 14pt/1.2 var(--f-hand); color: #fff; }
+
+/* inside */
+.inside-l, .inside-r { background: radial-gradient(circle, rgba(212, 42, 60, .06) 1mm, transparent 1.2mm) 0 0 / 12mm 12mm, var(--paper); }
+.dear { margin: 0; font: 700 24pt/1 var(--f-hand); color: var(--red-deep); }
+.intro { margin: 2mm 0 0; font: 700 12.5pt/1.25 var(--f-hand); color: var(--ink-soft); }
+.minirow { display: flex; align-items: center; gap: 5mm; margin: 4mm 0 0; }
+.minirow .stamp { position: relative; right: auto; bottom: auto; top: auto; flex: none; width: 21mm; height: 21mm; transform: rotate(-10deg); }
+.minirow .stamp b { font-size: 10pt; }
+.minirow .stamp small { font-size: 5pt; }
+.minirow .meter { flex: 1; margin: 0; }
+.minirow .meter .track { height: 4.5mm; }
+.minirow .meter .needle { height: 8.5mm; }
+.inside-l .verdict { margin: 5mm 0 0; padding: 3mm 4mm 3.5mm; }
+.inside-l .verdict::before { left: 12mm; }
+.inside-l .verdict p { font-size: 15pt; }
+.panel .evidence { margin: 5mm 0 3mm; font-size: 12pt; }
+.panel .evidence small { font-size: 11pt; }
+.panel .notes { padding-top: 2.5mm; }
+.panel .notes.solo { grid-template-columns: 1fr; }
+.signoff { margin-top: auto; padding-top: 3mm; text-align: right; font: 700 14pt/1.1 var(--f-hand); color: var(--red-deep); }
+.signoff small { display: block; font: 600 7pt/1.3 var(--f-ui); font-style: italic; color: var(--ink-soft); }
+
 @page { size: A4; margin: 0; }
 @media print {
   body { background: none; }
@@ -133,17 +199,21 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
   .sheets { display: block; padding: 0; }
   .sheet { box-shadow: none; break-after: page; }
   .sheet:last-child { break-after: auto; }
+  .howto, .side-label { display: none !important; }
 }
 </style>
+<style id="pageSize">@page { size: A4 landscape; margin: 0; }</style>
 </head>
 <body>
 <header class="bar">
-  <h1>Nice List certificates<small id="sub">Loading…</small></h1>
+  <h1>Christmas cards<small id="sub">Loading…</small></h1>
+  <label>Format <select id="format"><option value="card">Folding card (A4 → A5)</option><option value="cert">Nice List certificate (A4)</option></select></label>
   <label>Person <select id="who"><option value="">Everyone</option></select></label>
   <label><input type="checkbox" id="names" checked> Show who wrote each one</label>
   <a class="btn quiet" href="/">← Calendar</a>
   <button class="btn" type="button" id="printBtn">Print</button>
 </header>
+<p class="howto" id="howto" hidden>🖨️ <b>How to make the card:</b> print <b>double-sided</b> in <b>landscape</b>, choosing <b>“flip on short edge”</b>. Each person uses one sheet: the first page is the outside, the second the inside. Then fold it in half along the dashed marks, with the gift on the front. No double-sided printer? Print the odd pages, put the sheets back in the tray and print the even ones.</p>
 <div class="msg" id="msg" hidden></div>
 <main class="sheets" id="sheets"></main>
 
@@ -250,7 +320,22 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
   async function fitPages() {
     // Measure with the real fonts: the fallbacks are much wider and would shrink everything.
     try { await Promise.all(['14px "Patrick Hand"', '700 14px Caveat', '14px "Lilita One"', '600 14px "Nunito Sans"'].map((f) => document.fonts.load(f))); await document.fonts.ready; } catch {}
-    document.querySelectorAll(".sheet").forEach((s) => {
+    document.querySelectorAll(".card.inside").forEach((s) => {
+      s.style.zoom = "";
+      if (!s._layout || !s._count) return;
+      const [pl, pr] = s.querySelectorAll(".panel");
+      const over = (p) => {
+        const pb = p.getBoundingClientRect().bottom - parseFloat(getComputedStyle(p).paddingBottom);
+        return [...p.children].some((c) => c.getBoundingClientRect().bottom > pb + 1);
+      };
+      // Largest font where some split fits: up to half the notes on the left (as many as fit), the rest on the right.
+      for (let fs = s._fs; fs >= 7; fs -= 0.5) {
+        let k = Math.ceil(s._count / 2);
+        for (; k >= 0; k--) { s._layout(k, fs + "pt"); if (!over(pl)) break; }
+        if (k >= 0 && !over(pr)) return;
+      }
+    });
+    document.querySelectorAll(".sheet:not(.card)").forEach((s) => {
       s.style.zoom = "";
       const notes = s.querySelector(".notes");
       if (!notes) return;
@@ -265,6 +350,76 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
     fit();
   }
 
+  // A4 landscape, two sheets per person: the outside (back cover | front cover) and the
+  // inside (left | right). Printed double-sided with "flip on short edge" and folded in half.
+  function cardFor(m, i, kudos, showNames) {
+    const rand = rng(i * 7919 + 13);
+    const face = () => (m.photo ? h("img", { src: m.photo, alt: "" }) : h("span", { class: "initials", text: initialsOf(m.name) }));
+    const year = state.today.slice(0, 4);
+    const first = firstName(m.name);
+    const folds = () => [h("span", { class: "fold t" }), h("span", { class: "fold b" })];
+    const total = kudos.reduce((a, k) => a + k.text.length, 0);
+    const fs = total < 500 ? "14pt" : total < 1000 ? "13pt" : total < 1700 ? "12pt" : total < 2600 ? "11pt" : "10pt";
+
+    const outside = h("section", { class: "sheet card outside" },
+      h("span", { class: "side-label", text: `${m.name} · outside` }),
+      ...folds(),
+      h("div", { class: "panel back" },
+        h("div", { class: "postmark" }, h("small", { text: "North Pole" }), h("b", { text: "POST" }), h("small", { text: `Dec ${year}` })),
+        h("div", { class: "brand" }, "Advent ", h("span", { text: "of" }), " Kudos"),
+        h("p", { text: "Hand-delivered by reindeer. Every word inside was written by someone on your team." }),
+        h("div", { class: "barcode" }),
+        h("p", { class: "tiny", text: "Made at Santa's Workshop from 100% recycled good vibes. Handle with joy." })),
+      h("div", { class: "panel front" },
+        h("span", { class: "ribbon-v" }), h("span", { class: "ribbon-h" }), h("span", { class: "bow", text: "🎀" }),
+        h("div", { class: "hello" },
+          h("p", { class: "merry" }, "Merry Christmas,", h("span", { text: first + "!" }))),
+        h("div", { class: "giftag" },
+          h("span", { class: "ph" }, face()),
+          h("span", {}, h("b", { text: `To: ${m.name}` }), h("small", { text: "From: your whole team" }), h("small", { text: `Contents: ${kudos.length} ${kudos.length === 1 ? "kudo" : "kudos"}, handle with care` }))),
+        h("p", { class: "openme", text: "Open me! 🎁" })));
+
+    // Notes go to the left panel (under the greeting) and the right panel, balanced by length.
+    const notes = kudos.map((k, j) => {
+      const c = NOTE_COLORS[(i + j) % NOTE_COLORS.length];
+      const r = (rand() * 3 - 1.5).toFixed(2), tr = (rand() * 8 - 4).toFixed(1);
+      return { weight: k.text.length + 60, el: h("article", { class: "note", style: `--bg:${c.bg};--tape:${c.tape};--r:${r}deg;--tr:${tr}deg` },
+        h("p", { text: k.text }),
+        showNames ? h("div", { class: "by", text: "— " + (k.name || "a secret elf") }) : null) };
+    });
+    const perPanel = kudos.length > 6 ? 2 : 1;
+    const slotL = h("div", { class: "slot" }), slotR = h("div", { class: "slot" });
+    const notesBox = (items, size) => items.length ? h("div", { class: "notes" + (perPanel === 1 ? " solo" : ""), style: `--fs:${size}` }, balance(perPanel, items)) : "";
+    // The first k notes go under the greeting on the left, the rest on the right. fitPages()
+    // measures the real heights to pick k and the font size.
+    const layout = (k, size) => { slotL.replaceChildren(notesBox(notes.slice(0, k), size)); slotR.replaceChildren(notesBox(notes.slice(k), size)); };
+
+    const inside = h("section", { class: "sheet card inside" },
+      h("span", { class: "side-label", text: `${m.name} · inside` }),
+      ...folds(),
+      h("div", { class: "panel inside-l" },
+        h("p", { class: "dear", text: `Dear ${first},` }),
+        h("p", { class: "intro", text: "The elves have been watching (in a nice way). Here's what your team wanted you to know this Christmas:" }),
+        h("div", { class: "minirow" },
+          h("div", { class: "stamp" }, h("small", { text: "100%" }), h("b", { text: "NICE" }), h("small", { text: "Certified" })),
+          h("div", { class: "meter" },
+            h("p", { class: "label", text: "Naughty-o-meter" }),
+            h("div", { class: "track" }, h("span", { class: "needle" })),
+            h("div", { class: "ends" }, h("b", { text: "0% naughty ✔" }), h("span", { text: "coal" })))),
+        m.summary ? h("div", { class: "verdict" }, h("p", { class: "label", text: "Santa's verdict" }), h("p", { text: m.summary })) : null,
+        h("div", { class: "evidence" }, "Evidence from the elves", h("small", { text: `(${kudos.length})` })),
+        slotL),
+      h("div", { class: "panel inside-r" },
+        slotR,
+        kudos.length ? null : h("p", { class: "empty", text: "The elves are still gathering evidence. Nice by default! 🍪" }),
+        h("div", { class: "signoff" }, "With love, your team 🎄", h("small", { text: `Advent of Kudos · Christmas ${year}` }))));
+    inside._layout = layout;
+    inside._count = notes.length;
+    inside._fs = parseFloat(fs);
+    layout(Math.ceil(notes.length / 3), fs);
+    return [outside, inside];
+  }
+
   function render() {
     const box = $("sheets");
     box.replaceChildren();
@@ -273,8 +428,13 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
     const showNames = $("names").checked;
     const list = who ? open.filter((m) => m.id === who) : open.filter((m) => state.revealed[m.id].length);
     const skipped = who ? 0 : open.length - list.length;
-    $("sub").textContent = `${list.length} ${list.length === 1 ? "certificate" : "certificates"}, one A4 page each` + (skipped ? ` · ${skipped} without kudos left out` : "");
-    state.members.forEach((m, i) => { if (list.includes(m)) box.append(sheetFor(m, i, state.revealed[m.id], showNames)); });
+    const card = $("format").value === "card";
+    $("pageSize").textContent = card ? "@page { size: A4 landscape; margin: 0; }" : "@page { size: A4 portrait; margin: 0; }";
+    $("howto").hidden = !card || !list.length;
+    $("sub").textContent = (card
+      ? `${list.length} ${list.length === 1 ? "card" : "cards"}, one double-sided A4 sheet each`
+      : `${list.length} ${list.length === 1 ? "certificate" : "certificates"}, one A4 page each`) + (skipped ? ` · ${skipped} without kudos left out` : "");
+    state.members.forEach((m, i) => { if (list.includes(m)) box.append(...(card ? cardFor(m, i, state.revealed[m.id], showNames) : [sheetFor(m, i, state.revealed[m.id], showNames)])); });
     if (!list.length) showMsg("Nothing to print yet", "Nobody has kudos to print yet.");
     else $("msg").hidden = true;
     fitPages();
@@ -288,14 +448,17 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
 
   // Shrink the A4 sheets on narrow screens (print is unaffected).
   function fit() {
-    const scale = Math.min(1, (window.innerWidth - 32) / 794);
-    document.querySelectorAll(".sheet").forEach((s) => { s.style.zoom = scale < 1 ? String(scale) : ""; });
+    document.querySelectorAll(".sheet").forEach((s) => {
+      const scale = Math.min(1, (window.innerWidth - 32) / (s.classList.contains("card") ? 1123 : 794));
+      s.style.zoom = scale < 1 ? String(scale) : "";
+    });
   }
   addEventListener("resize", fit);
   addEventListener("beforeprint", () => document.querySelectorAll(".sheet").forEach((s) => { s.style.zoom = ""; }));
   addEventListener("afterprint", fit);
 
   $("who").addEventListener("change", render);
+  $("format").addEventListener("change", render);
   $("names").addEventListener("change", render);
   $("printBtn").addEventListener("click", () => window.print());
 
