@@ -246,6 +246,44 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
 .pc .note2 .ic { position: absolute; right: -2mm; bottom: -2.5mm; width: 7mm; }
 .pc .sign { flex: none; margin-top: 2.5mm; font: 500 10pt/1 var(--f-ui); }
 
+/* ---------- Folded card from the brief: sheet 1 = back | front, sheet 2 = the whole inside ---------- */
+.pc.ext .cover { border-right: 0; }
+.pc .back { background: #fdf8ee; gap: 0; justify-content: flex-start; border-right: .35mm dashed #d9c9a8; display: flex; flex-direction: column; align-items: center; padding: 15mm 16mm 9mm; text-align: center; }
+.pc .back .crest { width: 66mm; flex: none; margin-top: 2mm; }
+.pc .back .pstamp { position: relative; width: 62mm; flex: none; margin-top: 4mm; padding: 3.2mm; background: #fffdf7; border: 2.2mm dotted #fdf8ee; box-shadow: 0 .6mm 1.6mm rgba(80, 50, 10, .22); }
+.pc .back .pstamp .in { position: relative; border: .5mm solid #c8202f; background: linear-gradient(180deg, #16325c, #2c5a8f 70%, #e9eef5); padding: 5mm 3mm 3mm; overflow: hidden; }
+.pc .back .pstamp .in .deco { position: static; }
+.pc .back .pstamp .val { position: absolute; right: 2mm; top: 1.2mm; font: 900 9pt/1 "Montserrat", var(--f-ui); color: #f0c43a; }
+.pc .back .pstamp .cap { position: absolute; left: 2mm; top: 1.4mm; font: 800 5.5pt/1 "Montserrat", var(--f-ui); color: #fff; letter-spacing: .12em; }
+.pc .back .pstamp .moon { position: absolute; left: 6mm; top: 6mm; width: 7mm; height: 7mm; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 3mm #fff3c4; }
+.pc .back .txt { margin-top: 6mm; flex: none; }
+.pc .back .txt .t1 { margin: 0; font: 800 15pt/1.15 "Montserrat", var(--f-ui); color: #c92a31; }
+.pc .back .txt .t1 em { font: 700 17pt/1 "Dancing Script", cursive; color: #1b5e20; font-style: normal; }
+.pc .back .txt p { max-width: none; margin: 1.4mm 0 0; font: 700 9.5pt/1.25 var(--f-ui); color: #1b5e20; }
+.pc .back .txt p:nth-child(odd) { color: #c92a31; }
+.pc .back .bottom { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 1.4mm; flex: none; }
+.pc .back .bottom .barcode { width: 44mm; height: 10mm; }
+.pc .back .bottom small { font: 700 6.5pt/1 "DM Mono", monospace; letter-spacing: .08em; color: #2b1a12; }
+.pc .back .bottom .mist { width: 16mm; }
+
+.sheet.pc.inner { display: block; padding: 7mm 18mm 6mm; }
+.pc.inner .head { display: grid; grid-template-columns: 34mm 1fr 50mm; align-items: center; gap: 4mm; }
+.pc.inner .head .seal { width: 31mm; justify-self: center; }
+.pc.inner .head .gauge { width: 46mm; justify-self: center; }
+.pc.inner .mid { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pc.inner .banner { width: 128mm; }
+.pc.inner .banner span { font-family: "Dancing Script", cursive; font-weight: 700; font-size: var(--bn, 26pt); color: #c92a31; }
+.pc.inner .dear { font-size: 14pt; color: #8f1424; margin-top: .5mm; }
+.pc.inner .intro { font-size: 10pt; }
+.pc.inner .ev { margin: 2.5mm auto 3.5mm; justify-content: center; font-size: 12pt; }
+.pc.inner .inbody { position: absolute; left: 18mm; right: 18mm; top: var(--top, 62mm); bottom: 15mm; }
+.pc.inner .nwrap { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.pc.inner .notes2 { gap: 4mm 6mm; padding: 2mm 3mm; }
+.pc.inner .note2 { border: .55mm dashed var(--bd); box-shadow: 0 0 0 1.1mm var(--bg), 0 .6mm 1.6mm 1.1mm rgba(80, 50, 10, .12); border-radius: 4mm; padding: 2.4mm 5mm 2.6mm; font: 600 var(--fs, 14pt)/1.12 "Caveat", var(--f-hand); color: #2a1d14; }
+.pc.inner .note2 .by { font-weight: 700; color: #8f1424; margin-top: .4mm; }
+.pc.inner .foot { position: absolute; left: 0; right: 0; bottom: 4.5mm; display: flex; align-items: center; justify-content: center; gap: 3mm; font: 700 15pt/1 "Dancing Script", cursive; color: #8f1424; }
+.pc.inner .foot .deco { position: static; }
+
 @page { size: A4; margin: 0; }
 @media print {
   body { background: none; }
@@ -261,7 +299,7 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
 <body>
 <header class="bar">
   <h1>Christmas cards<small id="sub">Loading…</small></h1>
-  <label>Format <select id="format"><option value="pc">Christmas card (A4)</option><option value="card">Double-sided folding card (A4 → A5)</option><option value="cert">Nice List certificate (A4)</option></select></label>
+  <label>Format <select id="format"><option value="fold">Folded Christmas card, double-sided (A4)</option><option value="pc">Christmas card, one-sided (A4)</option><option value="card">Double-sided folding card (A4 → A5)</option><option value="cert">Nice List certificate (A4)</option></select></label>
   <label>Person <select id="who"><option value="">Everyone</option></select></label>
   <label><input type="checkbox" id="names" checked> Show who wrote each one</label>
   <a class="btn quiet" href="/">← Calendar</a>
@@ -374,7 +412,7 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
   // Each certificate is exactly one A4 page: shrink the notes until everything fits.
   async function fitPages() {
     // Measure with the real fonts: the fallbacks are much wider and would shrink everything.
-    try { await Promise.all(['14px "Patrick Hand"', '700 14px Caveat', '14px "Lilita One"', '600 14px "Nunito Sans"', '500 14px "Nunito Sans"', '800 14px "Nunito Sans"', '900 14px Montserrat', '800 14px Montserrat', '700 14px "Dancing Script"'].map((f) => document.fonts.load(f))); await document.fonts.ready; } catch {}
+    try { await Promise.all(['14px "Patrick Hand"', '700 14px Caveat', '600 14px Caveat', '700 14px "DM Mono"', '14px "Lilita One"', '600 14px "Nunito Sans"', '500 14px "Nunito Sans"', '800 14px "Nunito Sans"', '900 14px Montserrat', '800 14px Montserrat', '700 14px "Dancing Script"'].map((f) => document.fonts.load(f))); await document.fonts.ready; } catch {}
     document.querySelectorAll(".card.inside").forEach((s) => {
       s.style.zoom = "";
       if (!s._layout || !s._count) return;
@@ -390,7 +428,7 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
         if (k >= 0 && !over(pr)) return;
       }
     });
-    document.querySelectorAll(".sheet.pc").forEach((s) => { s.style.zoom = ""; fitPostcard(s); });
+    document.querySelectorAll(".sheet.pc").forEach((s) => { s.style.zoom = ""; if (s.classList.contains("inner")) fitInner(s); else if (!s.classList.contains("ext")) fitPostcard(s); });
     document.querySelectorAll(".sheet:not(.card):not(.pc)").forEach((s) => {
       s.style.zoom = "";
       const notes = s.querySelector(".notes");
@@ -507,10 +545,25 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
     },
     sprig: `<svg viewBox="0 0 120 40"><path d="M4 22 H116" stroke="#3b6b3e" stroke-width="2"/><g fill="#2a9150">${[20, 44, 68].map((x) => `<path d="M${x} 22 C ${x + 6} 8 ${x + 18} 6 ${x + 22} 12 C ${x + 16} 22 ${x + 8} 24 ${x} 22 Z"/><path d="M${x + 6} 22 C ${x + 12} 34 ${x + 24} 36 ${x + 28} 30 C ${x + 22} 22 ${x + 14} 20 ${x + 6} 22 Z"/>`).join("")}</g><circle cx="98" cy="20" r="5" fill="#d42a3c"/><circle cx="106" cy="25" r="5" fill="#c21d35"/><path d="M8 22 l-6 -4 M8 22 l-6 4" stroke="#e3b341" stroke-width="2"/></svg>`,
   };
+  ART.mistletoe = `<svg viewBox="0 0 100 70"><path d="M50 4 C 50 14 50 20 50 26" stroke="#c92a31" stroke-width="3"/><path d="M40 6 C 46 2 54 2 60 6 L 50 14 Z" fill="#c92a31"/><g fill="#4f8a4f" stroke="#2f5f33" stroke-width="1.5"><path d="M50 30 C 34 20 12 24 6 36 C 24 42 40 40 50 30 Z"/><path d="M50 30 C 66 20 88 24 94 36 C 76 42 60 40 50 30 Z"/><path d="M50 30 C 40 44 30 56 34 66 C 46 60 52 46 50 30 Z"/></g><g fill="#fffdf2" stroke="#cfc6a8" stroke-width="1"><circle cx="46" cy="32" r="5"/><circle cx="55" cy="31" r="5"/><circle cx="50" cy="38" r="5"/></g></svg>`;
+  ART.crest = (id, year) => `<svg viewBox="0 0 200 200"><defs><path id="cr-${id}" d="M100 22 A 78 78 0 1 1 99.9 22"/><radialGradient id="cg-${id}"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f6e6c2"/></radialGradient></defs>
+    <circle cx="100" cy="100" r="96" fill="#fdf3da" stroke="#c92a31" stroke-width="4"/><circle cx="100" cy="100" r="88" fill="none" stroke="#e0a92e" stroke-width="2" stroke-dasharray="3 4"/>
+    <text font-family="Montserrat, sans-serif" font-weight="800" font-size="13.5" letter-spacing="1.6" fill="#c92a31"><textPath href="#cr-${id}" textLength="480" lengthAdjust="spacingAndGlyphs">NORTH POLE POST • DEC ${year} • OFFICIAL DELIVERY •</textPath></text>
+    <circle cx="100" cy="100" r="62" fill="url(#cg-${id})" stroke="#1b5e20" stroke-width="3"/>
+    <g stroke="#7a4b26" stroke-width="5" stroke-linecap="round" fill="none"><path d="M82 82 C 70 66 66 54 70 42 M72 62 L60 58 M70 50 L60 42"/><path d="M118 82 C 130 66 134 54 130 42 M128 62 L140 58 M130 50 L140 42"/></g>
+    <path d="M78 84 C 74 70 92 66 100 66 C 108 66 126 70 122 84 C 128 104 116 130 100 136 C 84 130 72 104 78 84 Z" fill="#a8693a" stroke="#6f4322" stroke-width="2.5"/>
+    <ellipse cx="72" cy="86" rx="9" ry="5" fill="#a8693a" stroke="#6f4322" stroke-width="2" transform="rotate(-25 72 86)"/><ellipse cx="128" cy="86" rx="9" ry="5" fill="#a8693a" stroke="#6f4322" stroke-width="2" transform="rotate(25 128 86)"/>
+    <ellipse cx="100" cy="120" rx="14" ry="11" fill="#d9a774"/><circle cx="90" cy="96" r="4" fill="#2b1a12"/><circle cx="110" cy="96" r="4" fill="#2b1a12"/><circle cx="91.3" cy="94.7" r="1.3" fill="#fff"/><circle cx="111.3" cy="94.7" r="1.3" fill="#fff"/>
+    <circle cx="100" cy="116" r="7.5" fill="#e0262f"/><circle cx="97.5" cy="113.5" r="2" fill="#ff9a9a"/><path d="M93 126 Q 100 131 107 126" stroke="#6f4322" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M76 144 Q 100 154 124 144 L 118 158 Q 100 164 82 158 Z" fill="#c92a31"/><text x="100" y="157" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="900" font-size="8" fill="#fff">NP • ${year}</text>
+    ${[[30, 100], [170, 100]].map(([x, y]) => `<path d="M${x} ${y - 6} L${x + 2} ${y - 2} L${x + 6} ${y} L${x + 2} ${y + 2} L${x} ${y + 6} L${x - 2} ${y + 2} L${x - 6} ${y} L${x - 2} ${y - 2} Z" fill="#e0a92e"/>`).join("")}</svg>`;
   const NOTE_STYLES = [
     { bg: "#e7f4e9", bd: "#9fcfaa" }, // mint
     { bg: "#fbe6e8", bd: "#eeaab4" }, // pink
     { bg: "#fdf4d8", bd: "#e6cf8a" }, // butter
+  ];
+  const TINTS = [
+    { bg: "#fff6e0", bd: "#d8b46a" }, { bg: "#e6f4ea", bd: "#7cb48c" }, { bg: "#fde8ea", bd: "#e39aa4" }, { bg: "#fbf0c8", bd: "#d1ac48" },
   ];
   const ICONS = [ART.gift("#2a9150", "#d42a3c"), ART.holly, ART.bell, ART.sock];
   const BOWS = [ART.bow("#d42a3c", "#8f1424"), ART.bow("#f0c43a", "#b8860b")];
@@ -591,6 +644,90 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
     return h("section", { class: "sheet pc", "data-id": m.id }, cover, letter);
   }
 
+  // ----- Folded card from the brief: sheet 1 = back cover (left) + front cover (right), sheet 2 = the inside -----
+  function backFor(i, year) {
+    const id = "bk" + i;
+    const deco = (svg, l, t, w, rot = 0) => h("span", { class: "deco", html: svg, style: `left:${l}%;top:${t}%;width:${w}mm;transform:rotate(${rot}deg)` });
+    const border = [];
+    for (let k = 0; k < 9; k++) {                                     // pine-and-holly garland down both sides
+      const t = 3 + k * 11.5;
+      border.push(deco(ART.pine, -3, t, 20, 75 + (k % 2) * 30), deco(ART.pine, 89, t, 20, 105 - (k % 2) * 30));
+      if (k % 3 === 1) border.push(deco(ART.holly, -1, t + 4, 13, -10), deco(ART.holly, 88, t + 4, 13, 10));
+      if (k % 3 === 2) border.push(deco(ART.star(), 3, t + 3, 4.5), deco(ART.star(), 92, t + 3, 4.5));
+    }
+    for (let k = 0; k < 5; k++) border.push(deco(ART.pine, 10 + k * 17, -3, 20, 0), deco(ART.pine, 10 + k * 17, 97, 20, 180));
+    border.push(deco(ART.holly, 2, 0, 18, -20), deco(ART.holly, 84, 0, 18, 20), deco(ART.holly, 2, 92, 18, 200), deco(ART.holly, 84, 92, 18, 160));
+    return h("div", { class: "half back" }, ...border,
+      h("span", { class: "crest", html: ART.crest(id, year) }),
+      h("div", { class: "pstamp" }, h("div", { class: "in" },
+        h("span", { class: "moon" }), h("span", { class: "cap", text: "REINDEER EXPRESS" }), h("span", { class: "val", text: "100" }),
+        h("span", { class: "deco", html: ART.sleigh }))),
+      h("div", { class: "txt" },
+        h("p", { class: "t1" }, "Advent of Kudos ", h("em", { text: `— ${year} Edition` })),
+        h("p", { text: "Hand-crafted at Santa's Workshop" }),
+        h("p", { text: "Made with 100% Recycled Good Vibes" }),
+        h("p", { text: "Special Delivery via Reindeer Express" })),
+      h("div", { class: "bottom" },
+        h("div", { class: "barcode" }),
+        h("small", { text: `NORTH POLE POSTAL SERVICE • REINDEER MAIL #${year}` }),
+        h("span", { class: "mist", html: ART.mistletoe })));
+  }
+
+  function foldFor(m, i, kudos, showNames) {
+    const year = state.today.slice(0, 4);
+    const first = firstName(m.name);
+    const id = "in" + i;
+    const front = postcardFor(m, i, kudos, showNames).querySelector(".cover");
+    const outside = h("section", { class: "sheet pc ext", "data-id": m.id }, backFor(i, year), front);
+
+    const deco = (svg, l, t, w, rot = 0) => h("span", { class: "deco", html: svg, style: `left:${l}%;top:${t}%;width:${w}mm;transform:rotate(${rot}deg)` });
+    const notes = h("div", { class: "notes2", style: "--fs:14pt" },
+      kudos.map((k, n) => {
+        const st = TINTS[n % TINTS.length];
+        return h("div", { class: "note2", style: `--bg:${st.bg};--bd:${st.bd}` },
+          h("span", { class: "deco bow", html: BOWS[(n + (n >> 1)) % 2] }),
+          h("p", { text: k.text }),
+          showNames ? h("p", { class: "by", text: "- " + (k.name || "a secret elf") }) : null,
+          h("span", { class: "deco ic", html: [ICONS[0], ART.holly, ART.star(), ART.flake(), ART.bell][n % 5] }));
+      }));
+    const inside = h("section", { class: "sheet pc inner", "data-id": m.id },
+      h("span", { class: "frame-h", style: "top:3%;left:30%;right:30%" }), h("span", { class: "frame-h", style: "bottom:2%;left:30%;right:30%" }),
+      deco(ART.holly, 0, 0, 24, -20), deco(ART.holly, 91, 0, 24, 20), deco(ART.holly, 0, 89, 22, 200), deco(ART.holly, 91, 89, 22, 160),
+      deco(ART.mistletoe, 47.5, -1, 15), deco(ART.sparkle(), 24, 5, 5), deco(ART.sparkle(), 75, 4, 5), deco(ART.star(), 31, 3, 4.5), deco(ART.star(), 68, 2.5, 4.5),
+      h("div", { class: "head" },
+        h("span", { class: "seal", html: ART.seal(id) }),
+        h("div", { class: "mid" },
+          h("div", { class: "banner", style: `--bn:${first.length > 12 ? 19 : first.length > 8 ? 23 : 27}pt` }, h("span", { class: "deco", html: ART.banner, style: "position:static;width:100%" }), h("span", { text: `Merry Christmas, ${first}!` })),
+          h("p", { class: "dear", text: `Dear ${first},` }),
+          h("p", { class: "intro" }, "The elves have been watching (in a nice way)!", h("br"), "Here's what your team wanted you to know this Christmas:")),
+        h("span", { class: "gauge", html: ART.gauge(id) })),
+      h("div", { class: "ev" }, h("span", { html: ART.sprig }), `Evidence from the elves (${kudos.length})`, h("span", { html: ART.sprig.replace("<svg ", '<svg class="flip" ') })),
+      h("div", { class: "inbody" }, h("div", { class: "nwrap" }, notes)),
+      h("div", { class: "foot" }, h("span", { class: "deco", html: ART.holly, style: "width:12mm" }), h("span", { class: "deco", html: ART.star(), style: "width:4mm" }),
+        `With love, your team • Advent of Kudos • Christmas ${year}`,
+        h("span", { class: "deco", html: ART.star(), style: "width:4mm" }), h("span", { class: "deco", html: ART.holly, style: "width:12mm;transform:scaleX(-1)" })));
+    return [outside, inside];
+  }
+
+  // Place the notes area right under the header, then shrink the handwriting until everything fits.
+  function fitInner(s) {
+    const ev = s.querySelector(".ev"), body = s.querySelector(".inbody");
+    if (!ev || !body) return;
+    const top = ev.getBoundingClientRect().bottom - s.getBoundingClientRect().top;
+    const z = parseFloat(s.style.zoom) || 1;
+    body.style.setProperty("--top", top / z + 2 + "px");
+    const wrap = s.querySelector(".nwrap"), notes = s.querySelector(".notes2");
+    const over = () => notes.scrollHeight > wrap.clientHeight + 1;
+    const n = notes.children.length;
+    for (const cols of n > 12 ? [3] : n > 2 ? [2, 3] : [n || 1, 2]) {
+      notes.style.setProperty("--cols", cols);
+      for (let fs = 17; fs >= 8; fs -= 0.5) {
+        notes.style.setProperty("--fs", fs + "pt");
+        if (!over()) return;
+      }
+    }
+  }
+
   // Shrink the notes (then go to three columns) until they fit the letter.
   function fitPostcard(s) {
     const wrap = s.querySelector(".nwrap"), notes = s.querySelector(".notes2");
@@ -614,13 +751,17 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
     const list = who ? open.filter((m) => m.id === who) : open.filter((m) => state.revealed[m.id].length);
     const skipped = who ? 0 : open.length - list.length;
     const fmt = $("format").value;
-    const card = fmt === "card", pc = fmt === "pc";
-    $("pageSize").textContent = card || pc ? "@page { size: A4 landscape; margin: 0; }" : "@page { size: A4 portrait; margin: 0; }";
-    $("howto").hidden = !(card || pc) || !list.length;
-    $("howto").innerHTML = pc
+    const card = fmt === "card", pc = fmt === "pc", fold = fmt === "fold";
+    $("pageSize").textContent = card || pc || fold ? "@page { size: A4 landscape; margin: 0; }" : "@page { size: A4 portrait; margin: 0; }";
+    $("howto").hidden = !(card || pc || fold) || !list.length;
+    $("howto").innerHTML = fold
+      ? "🖨️ <b>How to print:</b> <b>double-sided</b>, <b>A4 landscape</b>, <b>flip on short edge</b>, margins set to <b>None</b> and <b>Background graphics</b> on. Each person is one sheet: page 1 is the outside (back cover on the left, front cover on the right), page 2 is the inside. Fold in half along the dashed line with the gift outside. No double-sided printer? Print the odd pages, put the sheets back in the tray and print the even pages. Try one person first.<br>Printing at a print shop? Use <b>Save as PDF</b> in the print dialog and send them the PDF."
+      : pc
       ? "🖨️ <b>How to print:</b> one-sided, <b>A4 landscape</b>, margins set to <b>None</b> and <b>Background graphics</b> on. Fold each sheet in half along the dashed line with the print outside: the cover goes on the front and the letter on the back."
       : HOWTO_CARD;
-    $("sub").textContent = (pc
+    $("sub").textContent = (fold
+      ? `${list.length} ${list.length === 1 ? "card" : "cards"}, one double-sided A4 sheet each (outside + inside)`
+      : pc
       ? `${list.length} ${list.length === 1 ? "card" : "cards"}, one A4 page each`
       : card
       ? `${list.length} ${list.length === 1 ? "card" : "cards"}, one double-sided A4 sheet each`
@@ -628,7 +769,7 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
     state.members.forEach((m, i) => {
       if (!list.includes(m)) return;
       const k = state.revealed[m.id];
-      box.append(...(pc ? [postcardFor(m, i, k, showNames)] : card ? cardFor(m, i, k, showNames) : [sheetFor(m, i, k, showNames)]));
+      box.append(...(fold ? foldFor(m, i, k, showNames) : pc ? [postcardFor(m, i, k, showNames)] : card ? cardFor(m, i, k, showNames) : [sheetFor(m, i, k, showNames)]));
     });
     if (!list.length) showMsg("Nothing to print yet", "Nobody has kudos to print yet.");
     else $("msg").hidden = true;
