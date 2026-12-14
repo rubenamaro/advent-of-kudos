@@ -163,6 +163,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
 .editor textarea:focus { outline: 2px solid #f4c452; outline-offset: 1px; }
 .editor .picks { display: grid; gap: 6px; margin-top: 8px; }
 .editor .picks-label { font: 500 11px/1.3 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #f4c452; }
+.editor .picks-by { font-size: 12px; opacity: .7; font-style: italic; }
 .editor .pick { text-align: left; border: 1px solid rgba(244, 196, 82, .35); background: rgba(244, 196, 82, .08); color: #fff; border-radius: 10px; padding: 8px 12px; cursor: pointer; font: 600 14px/1.35 var(--f-body); }
 .editor .pick:hover { background: rgba(244, 196, 82, .2); }
 .editor .their-kudos { margin-top: 8px; font-size: 14px; color: #d6deef; }
@@ -498,8 +499,13 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
         ai.disabled = true; ai.textContent = "Writing…";
         try {
           const d = await api("admin/summary/" + encodeURIComponent(m.id), { method: "POST" });
-          picks.replaceChildren(h("span", { class: "picks-label", text: "Pick one, then tweak it and save:" }),
+          picks.replaceChildren(
+            d.themes && d.themes.length ? h("span", { class: "picks-label", text: "What their kudos keep saying: " + d.themes.join(" · ") }) : "",
+            h("span", { class: "picks-label", text: "Pick one, then tweak it and save:" }),
             ...d.options.map((o) => h("button", { class: "pick", type: "button", text: o, onclick: () => { ta.value = o; sync(); ta.focus(); } })));
+          picks.append(h("span", { class: "picks-by", text: d.by === "claude"
+            ? "Written by Claude."
+            : "Written by Cloudflare's free AI. For much better lines, add an ANTHROPIC_API_KEY secret in Cloudflare." }));
           picks.hidden = false;
           if (autoSave || !ta.value.trim()) { ta.value = d.options[0]; }
           if (autoSave) await saveLine(ta.value);
@@ -532,7 +538,7 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
     card.append(
       h("header", {},
         h("h2", { id: "edTitle", text: "The line on each slide" }), allBtn, close,
-        h("p", { text: "Each teammate's slide shows one line that sums up their kudos. “Suggest lines” asks the AI for three options (a nickname, a warm line and a playful one) built from their kudos; pick one, tweak it and save. You can also write it yourself: open “Read their kudos” for inspiration. Left empty, the slide shows the words the team used most." })),
+        h("p", { text: "Each teammate's slide shows one line that sums up their kudos. “Suggest lines” reads all their kudos, finds what the team keeps saying about them and proposes three summary lines; pick one, tweak it and save. You can also write it yourself: open “Read their kudos” for inspiration. Left empty, the slide shows the words the team used most." })),
       list);
     box.replaceChildren(card);
     box.hidden = false;
