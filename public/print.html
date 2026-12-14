@@ -285,6 +285,9 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
 .pc.inner .foot .deco { position: static; }
 
 @page { size: A4; margin: 0; }
+/* The PDF export draws each sheet through an SVG snapshot, which misplaces shadows: drop them there. */
+.exporting .sheet, .exporting .sheet * { box-shadow: none !important; filter: none !important; text-shadow: none !important; }
+.exporting .pc.inner .note2 { border-width: .6mm; }
 @media print {
   body { background: none; }
   .bar, .msg { display: none !important; }
@@ -847,6 +850,7 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
       btn.textContent = "Preparing…";
       await Promise.all([loadScript("/vendor/html-to-image-1.11.13.js"), loadScript("/vendor/jspdf-4.2.1.umd.min.js")]);
       await waitFonts();
+      document.body.classList.add("exporting");
       sheets.forEach((s) => { s.style.zoom = ""; });
       layoutAll();
       const fontCSS = await htmlToImage.getFontEmbedCSS(sheets[0]).catch(() => "");
@@ -870,6 +874,8 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
     } catch (e) {
       alert("The PDF couldn't be made: " + (e && e.message ? e.message : e) + "\nYou can still use Print → Save as PDF.");
     } finally {
+      document.body.classList.remove("exporting");
+      layoutAll();
       btn.textContent = label; btn.disabled = false; $("printBtn").disabled = false;
       fit();
     }
