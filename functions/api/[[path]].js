@@ -387,7 +387,8 @@ async function draftWithClaude(env, prompt) {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "x-api-key": env.ANTHROPIC_API_KEY,
+      // Trim: a pasted key often carries a trailing newline or spaces.
+      "x-api-key": String(env.ANTHROPIC_API_KEY).trim().replace(/^["']|["']$/g, ""),
       "anthropic-version": "2023-06-01",
       "anthropic-beta": "server-side-fallback-2026-07-01",
     },
@@ -400,9 +401,17 @@ async function draftWithClaude(env, prompt) {
       messages: [{ role: "user", content: prompt }],
     }),
   });
-  if (r.status === 401 || r.status === 403) throw Object.assign(new Error("auth " + r.status), { userMessage: "Claude didn't accept the ANTHROPIC_API_KEY. Check the secret in the Pages settings." });
-  if (r.status === 429 || r.status === 529) throw Object.assign(new Error("busy " + r.status), { userMessage: "Claude is busy right now. Wait a minute and try again." });
-  if (!r.ok) throw new Error(`Claude API ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  if (!r.ok) {
+    // Anthropic's own reason (never contains the key) helps tell a bad key from a billing or access problem.
+    let reason = "";
+    try { const e = (await r.json()).error || {}; reason = [e.type, e.message].filter(Boolean).join(": "); } catch {}
+    reason = cleanText(reason, 240);
+    const said = reason ? ` Anthropic said (${r.status}): ${reason}` : ` (HTTP ${r.status})`;
+    console.error("Claude API error", r.status, reason);
+    if (r.status === 401) throw Object.assign(new Error("auth"), { userMessage: "Claude didn't accept the ANTHROPIC_API_KEY. Check the secret in the Pages settings." + said });
+    if (r.status === 429 || r.status === 529) throw Object.assign(new Error("busy"), { userMessage: "Claude is busy right now. Wait a minute and try again." + said });
+    throw Object.assign(new Error("api " + r.status), { userMessage: "Claude couldn't write the lines." + said });
+  }
   const res = await r.json();
   if (res.stop_reason === "refusal") throw Object.assign(new Error("refusal"), { userMessage: "Claude declined to write this one. Write it yourself." });
   const text = (res.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
