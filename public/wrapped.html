@@ -131,7 +131,8 @@ button { font: inherit; }
 .top .tools { display: flex; gap: 8px; pointer-events: auto; }
 .chip-btn { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(0,0,0,.28); color: #fff; font: 800 12px/1 var(--f-body); cursor: pointer; backdrop-filter: blur(6px); text-decoration: none; }
 .chip-btn:hover { background: rgba(0,0,0,.45); }
-.tap { position: fixed; z-index: 3; top: 0; bottom: 0; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tap { position: fixed; z-index: 3; top: 0; bottom: 0; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; outline: none; box-shadow: none; -webkit-tap-highlight-color: transparent; -webkit-appearance: none; appearance: none; }
+.tap:focus, .tap:focus-visible, .tap:active { outline: none; background: none; }
 .tap.prev { left: 0; width: 30%; }
 .tap.next { right: 0; width: 70%; }
 body.idle { cursor: none; }
@@ -160,6 +161,14 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
 .editor li small { color: #b9c4dc; margin-left: 6px; }
 .editor textarea { width: 100%; margin-top: 8px; min-height: 64px; resize: vertical; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; padding: 10px 12px; font: 400 15px/1.45 var(--f-body); }
 .editor textarea:focus { outline: 2px solid #f4c452; outline-offset: 1px; }
+.editor .picks { display: grid; gap: 6px; margin-top: 8px; }
+.editor .picks-label { font: 500 11px/1.3 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #f4c452; }
+.editor .pick { text-align: left; border: 1px solid rgba(244, 196, 82, .35); background: rgba(244, 196, 82, .08); color: #fff; border-radius: 10px; padding: 8px 12px; cursor: pointer; font: 600 14px/1.35 var(--f-body); }
+.editor .pick:hover { background: rgba(244, 196, 82, .2); }
+.editor .their-kudos { margin-top: 8px; font-size: 14px; color: #d6deef; }
+.editor .their-kudos summary { cursor: pointer; color: #f4c452; font-weight: 700; font-size: 13px; }
+.editor .their-kudos ul { list-style: disc; margin: 6px 0 0; padding: 0 0 0 18px; display: grid; gap: 6px; }
+.editor .their-kudos li { display: list-item; padding: 0; border: 0; line-height: 1.45; }
 .editor .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .editor .row .chars { margin-right: auto; color: #b9c4dc; font: 500 12px/1 var(--f-mono); }
 .toast { position: fixed; z-index: 9; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #fbf5e8; color: #2a1d14; padding: 12px 18px; border-radius: 12px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100vw - 32px); }
@@ -434,8 +443,11 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
   }
 
   // ---------- controls ----------
-  $("tapNext").addEventListener("click", next);
-  $("tapPrev").addEventListener("click", prev);
+  // The tap zones are invisible: never keep focus on them, or browsers draw a focus ring
+  // down the middle of the slide (the "vertical line").
+  $("tapNext").addEventListener("click", (e) => { e.currentTarget.blur(); next(); });
+  $("tapPrev").addEventListener("click", (e) => { e.currentTarget.blur(); prev(); });
+  ["tapNext", "tapPrev"].forEach((id) => { $(id).tabIndex = -1; $(id).addEventListener("mousedown", (e) => e.preventDefault()); });
   addEventListener("keydown", (e) => {
     if (!$("editor").hidden || e.target.closest("textarea, input")) return;
     if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
@@ -476,17 +488,34 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
         catch (e) { toast(e.message); }
         sync();
       });
-      const draft = async () => {
-        ai.disabled = true; ai.textContent = "Writing…";
-        try { const d = await api("admin/summary/" + encodeURIComponent(m.id), { method: "POST" }); ta.value = d.summary; m.summary = d.summary; }
-        catch (e) { toast(e.message); throw e; }
-        finally { ai.disabled = !n; ai.textContent = "✨ Draft with AI"; sync(); }
+      const picks = h("div", { class: "picks", hidden: true });
+      const saveLine = async (text) => {
+        await api("admin/members/" + encodeURIComponent(m.id), { method: "PATCH", body: { summary: text } });
+        m.summary = text.trim();
       };
+      // Asks the AI for three options; clicking one puts it in the box to tweak and save.
+      const draft = async ({ autoSave = false } = {}) => {
+        ai.disabled = true; ai.textContent = "Writing…";
+        try {
+          const d = await api("admin/summary/" + encodeURIComponent(m.id), { method: "POST" });
+          picks.replaceChildren(h("span", { class: "picks-label", text: "Pick one, then tweak it and save:" }),
+            ...d.options.map((o) => h("button", { class: "pick", type: "button", text: o, onclick: () => { ta.value = o; sync(); ta.focus(); } })));
+          picks.hidden = false;
+          if (autoSave || !ta.value.trim()) { ta.value = d.options[0]; }
+          if (autoSave) await saveLine(ta.value);
+        }
+        catch (e) { toast(e.message); throw e; }
+        finally { ai.disabled = !n; ai.textContent = "✨ Suggest lines"; sync(); }
+      };
+      ai.textContent = "✨ Suggest lines";
       ai.addEventListener("click", () => draft().catch(() => {}));
       sync();
+      const kudosList = n ? h("details", { class: "their-kudos" },
+        h("summary", { text: `Read their ${n} ${n === 1 ? "kudo" : "kudos"}` }),
+        h("ul", {}, S.revealed[m.id].map((k) => h("li", { text: k.text })))) : null;
       list.append(h("li", {},
         h("span", { class: "mini" }, face(m)),
-        h("div", {}, h("strong", { text: m.name }), h("small", { text: `${n} ${n === 1 ? "kudo" : "kudos"}` }), ta,
+        h("div", {}, h("strong", { text: m.name }), h("small", { text: `${n} ${n === 1 ? "kudo" : "kudos"}` }), kudosList, ta, picks,
           h("div", { class: "row" }, chars, ai, save))));
       return { m, n, ta, draft };
     });
@@ -495,15 +524,15 @@ body.idle .top .tools { opacity: 0; transition: opacity .4s; }
       let done = 0;
       for (const it of items) {
         if (!it.n || it.ta.value.trim()) continue;
-        try { await it.draft(); done++; } catch (e) { if (e.status === 501) break; }
+        try { await it.draft({ autoSave: true }); done++; } catch (e) { if (e.status === 501) break; }
       }
       allBtn.disabled = false;
-      if (done) toast(`Drafted ${done} ${done === 1 ? "line" : "lines"}. Read them before the show!`);
+      if (done) toast(`Saved the first suggestion for ${done} ${done === 1 ? "person" : "people"}. Check them before the show!`);
     });
     card.append(
       h("header", {},
         h("h2", { id: "edTitle", text: "The line on each slide" }), allBtn, close,
-        h("p", { text: "Each teammate's slide shows one sentence that sums up their kudos. Write it yourself, or let AI draft it from their kudos and then tweak it. Left empty, the slide shows the words the team used most." })),
+        h("p", { text: "Each teammate's slide shows one line that sums up their kudos. “Suggest lines” asks the AI for three options (a nickname, a warm line and a playful one) built from their kudos; pick one, tweak it and save. You can also write it yourself: open “Read their kudos” for inspiration. Left empty, the slide shows the words the team used most." })),
       list);
     box.replaceChildren(card);
     box.hidden = false;

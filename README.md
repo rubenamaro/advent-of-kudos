@@ -12,8 +12,8 @@ Calendario de adviento para el equipo. Cada día laborable se abren ventanas con
 - Las personas salen en el orden del panel, varias por día (2 por defecto). Los sábados, domingos y días libres no sale nadie (por defecto, el 7 y el 8 de diciembre).
 - Se pueden enviar kudos a las personas del día y, con retraso, a las de días anteriores desde la dirección `/missed` (no se enlaza desde la página principal). Cada navegador deja uno por persona y puede editarlo o retirarlo hasta la revelación.
 - Los mensajes están ocultos hasta que el organizador pulsa **Unwrap all kudos** en su panel: el servidor no los envía antes, y desde ese momento ya no se puede escribir. Se puede deshacer con **Wrap them again**. El organizador los ve siempre.
-- **`/wrapped`**: presentación a pantalla completa estilo *Spotify Wrapped*, con una diapositiva por persona y una frase que resume sus kudos. Se avanza con → o la barra espaciadora (o tocando la pantalla) y `F` pone pantalla completa. El organizador escribe las frases en *Edit the lines*, o las genera con IA si está conectado Workers AI (ver abajo); si una queda vacía, se muestran las palabras más repetidas.
-- **`/print`**: una tarjeta A4 por persona con su foto, su frase y todos sus kudos, lista para imprimir o guardar como PDF.
+- **`/wrapped`**: presentación a pantalla completa estilo *Spotify Wrapped*, con una diapositiva por persona y una frase que resume sus kudos. Se avanza con → o la barra espaciadora (o tocando la pantalla) y `F` pone pantalla completa. El organizador escribe las frases en *Edit the lines*, o pide a la IA tres propuestas (un apodo, una frase cálida y una divertida) con *Suggest lines* (ver abajo); si una queda vacía, se muestran las palabras más repetidas.
+- **`/print`**: un «certificado de la Lista de Buenos» de Papá Noel en A4 por persona, con su foto, su frase y todos sus kudos como notas adhesivas, listo para imprimir o guardar como PDF. La letra se ajusta sola para que cada certificado quepa en una página.
 - Antes de la revelación, `/wrapped` y `/print` solo funcionan para el organizador (con la sesión iniciada en ese navegador), para poder prepararlos.
 - La página se actualiza sola cada 30 segundos.
 
@@ -30,7 +30,7 @@ Calendario de adviento para el equipo. Cada día laborable se abren ventanas con
    - *D1 database:* `advent-of-kudos`
 4. **Contraseña del organizador.** *Settings → Variables and Secrets* → *Add* → tipo **Secret**, nombre `ADMIN_PASSWORD`, valor la contraseña que quieras.
 5. **Volver a desplegar** para que se apliquen los cambios: *Deployments* → en el último despliegue, menú `⋯` → *Retry deployment*.
-6. *(Opcional)* **IA para las frases del Wrapped.** *Settings → Bindings* → *Add* → *Workers AI*, nombre de variable `AI`. Usa el plan gratuito de Workers AI y vuelve a desplegar.
+6. *(Opcional)* **IA para las frases del Wrapped.** La mejor opción es Claude: *Settings → Variables and Secrets* → *Add* → tipo **Secret**, nombre `ANTHROPIC_API_KEY`, con una clave de la consola de Anthropic (unos céntimos para todo el equipo). Alternativa gratuita y de menos calidad: *Settings → Bindings* → *Add* → *Workers AI*, nombre de variable `AI`. Si están los dos, se usa Claude. Después, vuelve a desplegar.
 7. Abre `https://<tu-proyecto>.pages.dev`, pulsa **Organizer** abajo del todo, entra con la contraseña y añade al equipo.
 
 ### Opcional: acceso solo para el equipo (Cloudflare Access)
