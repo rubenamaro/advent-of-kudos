@@ -288,6 +288,12 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
 /* The PDF export draws each sheet through an SVG snapshot, which misplaces shadows: drop them there. */
 .exporting .sheet, .exporting .sheet * { box-shadow: none !important; filter: none !important; text-shadow: none !important; }
 .exporting .pc.inner .note2 { border-width: .6mm; }
+.raw { width: min(900px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 18px; border: 0; border-radius: 16px; background: #13244a; color: #f7f1e3; box-sizing: border-box; }
+.raw::backdrop { background: rgba(5, 10, 25, .7); }
+.raw h2 { margin: 0 0 6px; font: 400 26px/1 var(--f-fun); color: #f4c452; }
+.raw p { margin: 0 0 10px; font-size: 14px; opacity: .85; }
+.raw textarea { width: 100%; height: min(60vh, 560px); box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); background: #0b1630; color: #f7f1e3; font: 13px/1.45 "DM Mono", ui-monospace, monospace; resize: vertical; }
+.raw-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 @media print {
   body { background: none; }
   .bar, .msg { display: none !important; }
@@ -307,12 +313,24 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
   <label>Person <select id="who"><option value="">Everyone</option></select></label>
   <label><input type="checkbox" id="names" checked> Show who wrote each one</label>
   <a class="btn quiet" href="/">← Calendar</a>
+  <button class="btn quiet" type="button" id="rawBtn" title="Everyone's kudos as plain text, to copy into another tool">📋 Raw data</button>
   <button class="btn quiet" type="button" id="pdfBtn" title="A ready-made PDF, the same in every browser: send it to a print shop or print it from a PDF viewer">⬇ Download PDF</button>
   <button class="btn" type="button" id="printBtn">Print</button>
 </header>
 <p class="howto" id="howto" hidden>🖨️ <b>How to make the card:</b> print <b>double-sided</b> in <b>landscape</b>, choosing <b>“flip on short edge”</b>. Each person uses one sheet: the first page is the outside, the second the inside. Then fold it in half along the dashed marks, with the gift on the front. No double-sided printer? Print the odd pages, put the sheets back in the tray and print the even ones.</p>
 <div class="msg" id="msg" hidden></div>
 <main class="sheets" id="sheets"></main>
+<dialog class="raw" id="raw">
+  <h2>Raw data</h2>
+  <p>Every person, their Wrapped line and all their kudos with who wrote them, laid out like the card prompt. Copy it or download it.</p>
+  <textarea id="rawText" readonly spellcheck="false"></textarea>
+  <div class="raw-actions">
+    <button class="btn" type="button" id="rawCopy">Copy all</button>
+    <button class="btn quiet" type="button" id="rawTxt">⬇ .txt</button>
+    <button class="btn quiet" type="button" id="rawJson">⬇ .json</button>
+    <button class="btn quiet" type="button" id="rawClose">Close</button>
+  </div>
+</dialog>
 
 <script>
 (() => {
@@ -832,6 +850,53 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
   $("names").addEventListener("change", render);
   $("printBtn").addEventListener("click", () => window.print());
 
+  // ----- Raw data: plain text in the card prompt's layout, plus JSON -----
+  function rawData() {
+    const year = state.today.slice(0, 4);
+    const people = state.members.filter((m) => state.revealed[m.id]).map((m, n) => ({
+      n: n + 1, name: m.name, firstName: firstName(m.name), role: m.role || "", wrappedLine: m.summary || "",
+      kudos: state.revealed[m.id].map((k) => ({ text: k.text, from: k.name || "a secret elf" })),
+    }));
+    const lines = [
+      `ADVENT OF KUDOS — CHRISTMAS ${year}`,
+      `Team advent calendar: each day a teammate came out and the rest left them kudos. ${people.length} people, ${people.reduce((a, p) => a + p.kudos.length, 0)} kudos in total.`,
+      `Card texts: FROM "Your Whole Team" · CONTENTS "[N] Kudos of Pure Appreciation" · footer "With love, your team • Advent of Kudos • Christmas ${year}".`,
+      "",
+    ];
+    for (const p of people) {
+      lines.push("==================================================");
+      lines.push(`PERSON ${p.n} OF ${people.length}`);
+      lines.push(`NOMBRE: ${p.name}`);
+      lines.push(`NOMBRE CORTO (saludo): ${p.firstName}`);
+      if (p.role) lines.push(`ROL: ${p.role}`);
+      lines.push(`CANTIDAD DE KUDOS: ${p.kudos.length}`);
+      lines.push(`FRASE RESUMEN (Wrapped): ${p.wrappedLine || "(none)"}`);
+      lines.push("MENSAJES INTERIORES:");
+      p.kudos.forEach((k, i) => lines.push(`[${i + 1}. "${k.text.replace(/\s+/g, " ").trim()} - ${k.from}"]`));
+      if (!p.kudos.length) lines.push("(no kudos)");
+      lines.push("");
+    }
+    return { text: lines.join("\n"), json: JSON.stringify({ event: "Advent of Kudos", year, people }, null, 2) };
+  }
+  function saveFile(name, text, type) {
+    const a = h("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  $("rawBtn").addEventListener("click", () => {
+    if (!state) return;
+    $("rawText").value = rawData().text;
+    $("raw").showModal();
+    $("rawText").scrollTop = 0;
+  });
+  $("rawClose").addEventListener("click", () => $("raw").close());
+  $("rawTxt").addEventListener("click", () => saveFile("advent-of-kudos-data.txt", rawData().text, "text/plain;charset=utf-8"));
+  $("rawJson").addEventListener("click", () => saveFile("advent-of-kudos-data.json", rawData().json, "application/json"));
+  $("rawCopy").addEventListener("click", async () => {
+    const b = $("rawCopy");
+    try { await navigator.clipboard.writeText($("rawText").value); } catch { $("rawText").select(); document.execCommand("copy"); }
+    b.textContent = "Copied ✓"; setTimeout(() => { b.textContent = "Copy all"; }, 1800);
+  });
+
   // ----- Download PDF: each sheet becomes one full-bleed page, so no browser print settings can spoil it -----
   function loadScript(src) {
     return new Promise((res, rej) => {
@@ -895,7 +960,7 @@ body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b3266,
     const open = state.members.filter((m) => state.revealed[m.id]);
     if (!open.length) {
       $("sub").textContent = "";
-      $("printBtn").disabled = true; $("pdfBtn").disabled = true;
+      $("printBtn").disabled = true; $("pdfBtn").disabled = true; $("rawBtn").disabled = true;
       showMsg("The kudos are still wrapped",
         state.config && state.config.revealed ? "Nobody's window has opened yet." : "The certificates appear here once the kudos are unwrapped. Organizers can prepare them earlier: sign in from the Organizer link on the calendar first.", true);
       return;
