@@ -10,7 +10,6 @@
 //   AI              Workers AI binding (optional): free fallback for the same drafts.
 //                   Without either, the organizer types the lines.
 
-import Anthropic from "@anthropic-ai/sdk";
 
 const MAX_TEXT = 500;
 const MAX_NAME = 60;
@@ -359,26 +358,32 @@ async function draftSummary(env, id) {
   return json({ ok: true, options, by: env.ANTHROPIC_API_KEY ? "claude" : "workers-ai" });
 }
 
+// Plain HTTP on purpose: the Anthropic SDK pulls in node:buffer, which Pages Functions
+// refuse to deploy without the nodejs_compat flag. This keeps the Functions dependency-free.
 async function draftWithClaude(env, prompt) {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  let res;
-  try {
-    res = await client.beta.messages.create({
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": env.ANTHROPIC_API_KEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-beta": "server-side-fallback-2026-07-01",
+    },
+    body: JSON.stringify({
       model: "claude-opus-5-5",
       max_tokens: 8000,
-      betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "medium", format: { type: "json_schema", schema: SUMMARY_SCHEMA } },
       system: SUMMARY_SYSTEM,
       messages: [{ role: "user", content: prompt }],
-    });
-  } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) throw Object.assign(err, { userMessage: "Claude didn't accept the ANTHROPIC_API_KEY. Check the secret in the Pages settings." });
-    if (err instanceof Anthropic.RateLimitError) throw Object.assign(err, { userMessage: "Claude is busy right now. Wait a minute and try again." });
-    throw err;
-  }
+    }),
+  });
+  if (r.status === 401 || r.status === 403) throw Object.assign(new Error("auth " + r.status), { userMessage: "Claude didn't accept the ANTHROPIC_API_KEY. Check the secret in the Pages settings." });
+  if (r.status === 429 || r.status === 529) throw Object.assign(new Error("busy " + r.status), { userMessage: "Claude is busy right now. Wait a minute and try again." });
+  if (!r.ok) throw new Error(`Claude API ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  const res = await r.json();
   if (res.stop_reason === "refusal") throw Object.assign(new Error("refusal"), { userMessage: "Claude declined to write this one. Write it yourself." });
-  const text = res.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  const text = (res.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   return JSON.parse(text).options || [];
 }
 
