@@ -605,7 +605,7 @@ body.still .in, body.still .pop, body.still .tree-grid .mini { opacity: 1; trans
     };
   }
 
-  const MUSIC = "/audio/kudos-wrapped-jingle.mp3";
+  const MUSIC = "/audio/kudos-wrapped-music.mp3";
   let frame = null, frameReady = null, shots = new Map();
   function stillFrame() {
     if (frameReady) return frameReady;
@@ -751,7 +751,7 @@ body.still .in, body.still .pop, body.still .tree-grid .mini { opacity: 1; trans
             h("li", { text: "Drag the imported slides to where you want them. The speaker notes carry each person's line." }))),
         h("section", {},
           h("h3", { text: "4 · The music" }),
-          h("p", { text: "An original Christmas-pop loop made for the show (about 1 minute, loops seamlessly), the same one for every presentation." }),
+          h("p", { text: "An original, upbeat dance-pop loop made for the show (1 minute at 128 BPM, with two build-ups and drops, loops seamlessly), the same one for every presentation." }),
           h("audio", { controls: true, preload: "none", src: MUSIC }),
           h("p", {}, h("a", { class: "btn small", href: MUSIC, download: "Kudos Wrapped - music.mp3", text: "⬇ Download the music (MP3)" })),
           h("ol", {},
