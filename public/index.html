@@ -1220,7 +1220,8 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
   // The catch-up list lives at /missed only, so the main page stays about today.
   const missedPage = location.pathname.replace(/\/+$/, "") === "/missed";
   if (missedPage) { $("today").hidden = true; document.title = "Missed a day? · Advent of Kudos"; }
-  const lateOpen = () => !!S.today && !isRevealed();
+  const isClosed = () => !!(S.config && S.config.closed);
+  const lateOpen = () => !!S.today && !isRevealed() && !isClosed();
   const editNote = () => "you can edit them until they're unwrapped";
 
   function kudoForm(m, key, nameInput) {
@@ -1264,7 +1265,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
       $("catchCount").textContent = "";
       const why = !S.loaded ? "Loading the calendar…"
         : !isRealView ? "You're previewing another date. Catching up only works on the real day."
-        : isRevealed() ? "Every kudo has been unwrapped, so catching up is closed. Thanks to everyone who wrote!"
+        : isRevealed() || isClosed() ? "Writing kudos is closed now. Thanks to everyone who wrote!"
         : "Nobody's day has passed yet. Come back here if you miss one.";
       body.replaceChildren(h("p", { class: "hint", text: why }));
       return;
@@ -1377,11 +1378,13 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     $("dlgName").textContent = m.name;
     $("dlgWhen").textContent = `Window ${m.day} · ${long(m.date)}${m.role ? " · " + m.role : ""}`;
     const body = $("dlgBody");
-    const list = S.revealed[id];
+    // The tree only shows kudos once they're unwrapped for everyone, even to the organizer.
+    const list = isRevealed() ? S.revealed[id] : undefined;
     if (!list) {
       const canLate = missedPage && lateOpen() && m.date < S.today && (!S.preview || S.preview === S.today);
       body.replaceChildren(
         h("p", { class: "note", text: `${m.name}'s kudos are still wrapped. We'll unwrap them together when we meet in person.` }),
+        ...(S.canEdit ? [h("p", { class: "hint", text: `Organizer: you can read them in Print kudos cards → Raw data. Nobody else can see them.` })] : []),
         ...(canLate ? [h("button", { class: "btn", type: "button", text: S.mine[m.id] ? `Edit my kudos for ${firstName(m.name)}` : `Write kudos for ${firstName(m.name)}`, onclick: () => openCatchup(m.id) })] : []),
       );
       return;
@@ -1595,7 +1598,7 @@ dialog .btn.quiet { background: rgba(42, 29, 20, .08); color: var(--paper-ink); 
     }
     armedReveal = false;
     try {
-      await api("admin/reveal", { method: "PUT", admin: true, body: { revealed: next } });
+      await api("admin/reveal", { method: "PUT", admin: true, body: { revealed: next, closed: true } });
       toast(next ? "Unwrapped! Everyone can read the kudos now 🎁" : "Wrapped again");
       await refresh();
     } catch (err) { toast(err.message || "Couldn't change that."); }

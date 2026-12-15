@@ -75,7 +75,9 @@ async function loadConfig(db) {
   const daysOff = raw.daysOff != null ? parseDates(raw.daysOff) : [`${year}-12-07`, `${year}-12-08`];
   // Kudos stay wrapped until the organizer unwraps them all at once, by hand.
   const revealed = raw.revealed === "1";
-  return { start, tz, perDay, daysOff, revealed };
+  // Once kudos have been unwrapped and wrapped again, writing stays closed.
+  const closed = raw.closed === "1";
+  return { start, tz, perDay, daysOff, revealed, closed };
 }
 const parseDates = (v) => [...new Set(String(v).split(/[\s,;]+/).filter(isDate))].sort();
 
@@ -192,7 +194,7 @@ async function getPhoto(env, id) {
 // the organizer hasn't unwrapped the kudos yet.
 async function writableMember(db, memberId) {
   const [cfg, rows] = await Promise.all([loadConfig(db), loadMembers(db)]);
-  if (cfg.revealed) return null;
+  if (cfg.revealed || cfg.closed) return null;
   const today = todayIn(cfg.tz);
   const m = schedule(rows, cfg).find((x) => x.id === memberId);
   return m && m.date <= today ? m : null;
@@ -294,7 +296,10 @@ async function admin(request, env, rest) {
 
   if (what === "reveal" && method === "PUT") {
     const body = await readJson(request);
-    await putSetting(db, "revealed", body.revealed ? "1" : "0").run();
+    const ops = [putSetting(db, "revealed", body.revealed ? "1" : "0")];
+    if (body.revealed || body.closed) ops.push(putSetting(db, "closed", "1"));
+    if (body.closed === false) ops.push(putSetting(db, "closed", "0"));
+    await db.batch(ops);
     return json({ ok: true, revealed: !!body.revealed });
   }
 
